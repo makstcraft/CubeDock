@@ -1,0 +1,2 @@
+# Managed by CubeDock. When false, players can only see their own stats with /stats.
+allow-view-others: true

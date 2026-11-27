@@ -1,0 +1,53 @@
+/* Accessibility rules */
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Skip link: first focusable, visible on focus (WCAG 2.4.1) */
+.skip { position: absolute; left: -9999px; top: 8px; z-index: 100; }
+.skip:focus { left: 8px; padding: 8px 14px; background: var(--raised); color: var(--text); border: 1px solid var(--line-strong); border-radius: 4px; }
+#main:focus, #main h1:focus { outline: none; }
+#main h1:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+
+/* Focus: 3px ring, two-tone so it shows on any surface (2.4.7 / 2.4.13) */
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; box-shadow: 0 0 0 5px var(--bg); }
+.input:focus-visible, .input:focus { outline: 3px solid var(--accent); outline-offset: 0; }
+
+/* Eyebrow labels (were h4s; styled, not headings) */
+.eyebrow { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); font-weight: 600; }
+
+/* Text buttons inside rows: real buttons that look like the label */
+.linkbtn { background: none; border: 0; padding: 2px 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.linkbtn:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Status in the rail: shape + hidden text, not a colour-only dot (1.4.1) */
+.railglyph { font-size: 12px; width: 12px; text-align: center; }
+
+/* Tabs now use aria-current */
+.tab[aria-current="page"] { color: var(--text); font-weight: 500; }
+.tab[aria-current="page"]::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: -1px; height: 2px; background: var(--accent); }
+
+/* Selected choice cards: thicker border so state isn't colour-only */
+.choice[aria-pressed="true"] { border-width: 2px; padding: 13px; }
+
+/* Focus not obscured: content clears the floating demo button and toasts (2.4.11) */
+.scroll { scroll-padding-bottom: 96px; }
+
+/* Text links underlined so they're not colour-only */
+a { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Windows contrast themes: boundaries and state from border/outline, not tint (forced colours) */
+@media (forced-colors: active) {
+  .btn, .input, .toggle, .choice, .panel, .box, .note, .addr, .seg, .modal, .toast { border: 1px solid ButtonText; }
+  .btn.primary, .slot[aria-current="true"], .navbtn[aria-current="true"] { border: 2px solid Highlight; }
+  .toggle[aria-checked="true"] { background: Highlight; }
+  .toggle::after { background: ButtonText; }
+  .tab[aria-current="page"]::after, .slot[aria-current="true"]::before { background: Highlight; }
+  .choice[aria-pressed="true"], .iconcell[aria-pressed="true"] { outline: 2px solid Highlight; }
+  :focus-visible { outline: 3px solid Highlight; box-shadow: none; }
+  .budget-bar > span { forced-color-adjust: none; }
+  svg.lucide { stroke: currentColor; }
+}
+
+/* Copy rules: sentence case everywhere, no all-caps labels */
+.eyebrow, .t th, h4, .demo-panel h5 { text-transform: none; letter-spacing: 0; }
+

@@ -1,0 +1,219 @@
+/* Craft details — loaded last */
+
+/* Neutrals tinted warm toward the copper accent; no cool/warm mix */
+[data-theme="dark"] {
+  --bg: #161513; --panel: #1b1a18; --card: #22201d; --raised: #292724; --sunk: #11100f;
+  --line-strong: #4f4b45; --text: #ebe7e0; --text-2: #aea89f; --text-3: #959087;
+  --icon-bg: #2e2b27;
+  --line: rgba(235,231,224,.09); --hair: rgba(235,231,224,.06);
+  /* dark mode: accents slightly desaturated */
+  --ok: #6fbf86; --warn: #dcb25a; --bad: #e57767; --info: #7eaad0;
+}
+
+/* Type scale: 14px base × 1.25 → 12 · 14 · 17 · 22 · 27 · 43 */
+:root { --t-xs: 12px; --t-sm: 13px; --t-base: 14px; --t-md: 17px; --t-lg: 22px; --t-xl: 27px; --t-hero: 43px; }
+body { font-size: var(--t-base); line-height: 1.5; }
+h1 { font-size: var(--t-lg); line-height: 1.15; }
+h2 { font-size: var(--t-md); line-height: 1.2; }
+h3 { font-size: var(--t-base); line-height: 1.25; }
+.empty h2 { font-size: var(--t-xl); }
+.health .big { font-size: var(--t-hero); }
+h1, h2, h3 { text-wrap: balance; }
+
+/* Measure: prose never runs past ~72ch; avoid one-word last lines */
+p, .note > div, .hint, .choice .small, li { max-inline-size: 72ch; text-wrap: pretty; }
+.t p, .t .small { max-inline-size: none; }
+
+/* Tabular figures wherever numbers align or update */
+.t td, .budget-legend b, .metrics, .health, .num, .mono, .progress + * { font-variant-numeric: tabular-nums; }
+.t th.num, .t td.num { text-align: right; }
+
+/* Spacing on the 4px scale: 4 8 12 16 24 32 48 */
+.slot { padding: 8px; }
+.note { gap: 12px; padding: 12px 16px; }
+.t th { padding: 8px 16px; }
+.t td { padding: 12px 16px; }
+.panel-h { padding: 12px 16px; }
+.health .hero { padding: 16px 24px; }
+.health .rest > div { padding: 16px; }
+.modal-h, .modal-f { padding: 12px 16px; }
+.modal-b { padding: 16px; gap: 16px; }
+.server-head { padding: 16px 24px 12px; gap: 16px; }
+.page { padding: 24px 24px 96px; }
+.page > .stack-16 > h1 + p, .page h1 + p { margin-top: 4px; }
+
+/* Headings: space above > space below, not size (headings) */
+.panel + .panel, section.panel + section.panel { margin-top: 0; }
+.stack-16 > h3, .stack-16 > h2 { margin-top: 8px; }
+
+/* Nested radius: outer 8, inner = 8 − 16 padding → 4 (floor) */
+.panel .box, .panel .note, .panel .code, .panel .console, .panel .diff, .panel .choice, .box .note, .box .code { border-radius: 4px; }
+.modal .note, .modal .code { border-radius: 4px; }
+
+/* Elevation: shadows only on floating things, one light direction, layered and warm-tinted */
+:root, [data-theme="dark"] {
+  --shadow: 0 1px 1px rgba(8,6,4,.25), 0 2px 4px rgba(8,6,4,.25), 0 8px 16px rgba(8,6,4,.3), 0 16px 32px rgba(8,6,4,.3);
+}
+[data-theme="light"] {
+  --shadow: 0 1px 1px rgba(60,40,20,.06), 0 2px 4px rgba(60,40,20,.06), 0 8px 16px rgba(60,40,20,.08), 0 16px 32px rgba(60,40,20,.08);
+}
+.modal, .toast, .demo-panel { box-shadow: var(--shadow); }
+
+/* Button hierarchy: secondary = quiet outline; tertiary = text link */
+.btn { font-weight: 500; }
+.btn.ghost { padding: 0 8px; }
+.btn.ghost:hover { text-decoration: underline; text-underline-offset: 3px; background: none; }
+
+/* Labels small and muted, values in ink */
+.kv dt { font-size: var(--t-sm); }
+.kv dd { color: var(--text); }
+
+/* Optical alignment: play triangle nudged right */
+.btn svg.lucide-play { margin-left: 1px; }
+
+/* Pre-generation panel (Phase 3D redesign): one focal number, facts as a labelled list,
+   graph text in real pixels (>=12px), status = glyph + word, never colour alone. */
+.pregen .panel-h .status { font-size: 14px; }
+.pg-job { padding: 16px; background: var(--card, var(--raised)); border-radius: 6px; }
+.pg-head { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; }
+.pg-big { font-size: 26px; font-weight: 600; line-height: 1.1; }
+.pg-bar { height: 10px; }
+.pg-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px 16px; margin: 0; }
+.pg-facts dt { font-size: 12px; color: var(--text-2); }
+.pg-facts dd { margin: 2px 0 0; font-size: 14px; font-weight: 500; }
+.pg-plot { width: 100%; min-width: 0; }
+.pg-plot svg { display: block; }
+.pg-t { font-size: 12px; fill: var(--text-2); font-family: inherit; }
+svg .pg-glyph { fill: var(--text); }
+.pg-glyph { font-size: 12px; color: var(--text); }
+.pg-legend { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--text-2); }
+.pg-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.pg-key { display: inline-block; width: 18px; height: 10px; }
+.pg-key.line { height: 2px; background: var(--accent); }
+.pg-key.nodata { background: repeating-linear-gradient(45deg, var(--line-strong) 0 2px, transparent 2px 5px); border: 1px solid var(--line); }
+.pg-cap { font-size: 14px; }
+.pg-table summary { cursor: pointer; font-size: 13px; color: var(--text-2); padding: 4px 0; }
+.pg-table summary:hover { color: var(--text); }
+.pg-form { border: 0; padding: 0; margin: 0; min-width: 0; }
+.pg-legend-h { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 4px; }
+/* Links look like links. */
+.linkbtn { text-decoration: underline; text-decoration-color: var(--text-3); text-underline-offset: 3px; }
+
+/* Input boundaries need 3:1 against their surface (WCAG 1.4.11).
+   --line-strong measured 1.7–2.5:1, so form controls get their own border token. */
+[data-theme="dark"] { --input-line: #77726a; }
+[data-theme="light"] { --input-line: #7f7a72; }
+.input, .addr, .toggle, .seg { border-color: var(--input-line); }
+/* Search boxes hide the input's own outline, so the wrapper shows focus. */
+.addr:has(> input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 0; }
+.palette-in:focus-within { box-shadow: inset 0 -2px 0 var(--accent); }
+
+/* Customisable layouts (Phase 3D). Two columns on wide windows; one column when narrow. */
+.lg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.lg-cell { grid-column: span 2; min-width: 0; }
+.lg-cell.half { grid-column: span 1; }
+@media (max-width: 1099px) { .lg-cell.half { grid-column: span 2; } }
+.lg-help { grid-column: span 2; margin: 0; }
+.lg.editing .lg-cell { border: 1px dashed var(--input-line, var(--line-strong)); border-radius: 6px; padding: 8px; position: relative; }
+.lg.editing .lg-cell.is-hidden { background: var(--sunk); }
+.lg.editing .lg-cell.is-held { outline: 3px solid var(--accent); outline-offset: 2px; }
+.lg-cell.drop-before::before, .lg-cell.drop-after::after { content: ""; position: absolute; left: 0; right: 0; height: 3px; background: var(--accent); border-radius: 2px; }
+.lg-cell.drop-before::before { top: -10px; } .lg-cell.drop-after::after { bottom: -10px; }
+.lg-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-bottom: 8px; }
+.lg-handle { width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--input-line, var(--line-strong)); border-radius: 4px; background: var(--raised); color: var(--text); cursor: grab; }
+.lg-handle[aria-pressed="true"] { background: var(--accent-soft); cursor: grabbing; }
+.lg-name { font-size: 14px; }
+.lg-tools .lg-moveto { width: auto; min-width: 120px; flex: none; height: 32px; }
+.lg-preview { max-height: 220px; overflow: hidden; opacity: .85; pointer-events: none; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+.cz-bar { gap: 8px; }
+.home.compact .t td { padding-top: 4px; padding-bottom: 4px; }
+.home.compact .stack-16 { gap: 10px; }
+@media (prefers-reduced-motion: reduce) { .lg * { transition: none !important; } }
+.lg-order { list-style: none; margin: 0; padding: 8px 14px; display: grid; gap: 6px; }
+.lg-order li { gap: 10px; min-height: 40px; }
+.brand-sub { margin-left: 8px; font-weight: 400; font-size: 12px; color: var(--text-2); white-space: nowrap; }
+@media (max-width: 1099px) { .brand-sub { display: none; } }
+/* Tab strip that scrolls on narrow windows: a fade shows that more tabs are hidden (discoverability). */
+.tabs[data-more="r"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+.tabs[data-more="l"] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
+.tabs[data-more="lr"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+
+/* All servers at a glance (Phase 3D). Wide: one table. Under 1100px: each server becomes a
+   labelled block, so there is never sideways scrolling. */
+.allsrv-h { font-size: 17px; margin: 0; }
+.allsrv-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 16px; margin: 0; padding: 12px 16px; }
+.allsrv-totals dt { font-size: 12px; color: var(--text-2); }
+.allsrv-totals dd { margin: 2px 0 0; font-size: 16px; font-weight: 600; }
+.allsrv-warn { list-style: none; margin: 0; padding: 0 16px 12px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.allsrv-t td { vertical-align: middle; }
+.allsrv-t td[data-h="Warnings"] .linkbtn { display: block; }
+.allsrv { container-type: inline-size; }
+@container (max-width: 1080px) {
+  .allsrv-t thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .allsrv-t, .allsrv-t tbody, .allsrv-t tr, .allsrv-t td { display: block; width: 100%; }
+  .allsrv-t tr { padding: 12px 16px; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px 16px; }
+  .allsrv-t td { padding: 0; border: 0; text-align: left !important; }
+  .allsrv-t td::before { content: attr(data-h); display: block; font-size: 12px; color: var(--text-2); }
+  .allsrv-t td[data-h="Server"], .allsrv-t td[data-h="Actions"], .allsrv-t td[data-h="Address"] { grid-column: 1 / -1; }
+  .allsrv-t td[data-h="Server"]::before, .allsrv-t td[data-h="Actions"]::before { content: none; }
+}
+.tabs { overflow-y: hidden; }
+.tabmore { position: relative; }
+.tabmore > summary { list-style: none; cursor: pointer; }
+.tabmore > summary::-webkit-details-marker { display: none; }
+.tabmore-menu { position: fixed; right: 12px; z-index: 30; min-width: 200px; padding: 4px; background: var(--raised); border: 1px solid var(--line-strong); border-radius: 5px; box-shadow: var(--shadow); display: grid; }
+/* Server settings: file list left on wide windows, a dropdown when narrow; the Save bar stays visible. */
+.cfg-grid { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; align-items: start; }
+.cfg-grid > nav { position: sticky; top: 0; min-width: 0; }
+/* Long paths (config/paper-world-defaults.yml) must stay inside the 200px column: before, the
+   button grew past it and the selected button's background covered the content beside it. */
+.cfg-grid > nav .navbtn { justify-content: flex-start; text-align: left; width: 100%; min-width: 0; overflow: hidden; }
+.cfg-grid > nav .navbtn > span { min-width: 0; overflow-wrap: anywhere; }
+.cfg-grid > nav .navbtn > svg { flex: none; }
+.cfg-pick { max-width: 420px; }
+.cfg-bar { position: sticky; top: 0; z-index: 5; background: var(--panel); padding: 8px 0; margin-top: -8px; }
+/* Roles: commands grouped by purpose in aligned columns. */
+.cmdgroup { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 8px 0 0; min-width: 0; }
+.cmdgroup.danger { border-top: 2px solid var(--warn); }
+.cmdgroup legend { padding: 0; }
+.cmdgroup-h { background: none; border: 0; padding: 4px 0; font: inherit; font-weight: 600; color: var(--text); cursor: pointer; }
+.cmdgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 16px; }
+.cmdrow { display: grid; grid-template-columns: auto 120px minmax(0, 1fr); align-items: baseline; gap: 8px; padding: 4px 0; }
+/* Player stats table: fixed column widths, numbers right-aligned, sortable headings. */
+.stats-wrap { width: 100%; overflow-x: auto; }
+.stats-t { width: 100%; min-width: 560px; table-layout: fixed; }
+.stats-t td, .stats-t th { overflow-wrap: anywhere; }
+.th-sort { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: var(--text-3); text-underline-offset: 3px; }
+th.num .th-sort { width: 100%; text-align: right; }
+/* Pre-generation form: every label above its control with the same gap; rows wrap neatly. */
+.pg-form .field { display: grid; gap: 6px; align-content: start; }
+.pg-form .field > span:first-child { font-weight: 500; }
+.pg-form .row.wrap { gap: 12px 24px; align-items: flex-end; }
+.pg-form .seg { flex-wrap: wrap; }
+.pg-form #pg-c-hint { flex-basis: 100%; padding-bottom: 0 !important; }
+.pg-form #pg-why { flex-basis: 100%; }
+/* Narrow windows (~640px): rows wrap instead of pushing the workspace sideways; a wide table
+   scrolls inside its own panel. */
+.page .spread { flex-wrap: wrap; row-gap: 8px; }
+.page form.row { flex-wrap: wrap; }
+.page .hint, .page p { overflow-wrap: anywhere; }
+.panel:has(> table.t) { overflow-x: auto; }
+/* Player stats under ~600px: each player becomes a labelled block (no sideways scrolling). */
+.stats-wrap { container-type: inline-size; overflow-x: visible; }
+@container (max-width: 600px) {
+  .stats-t { min-width: 0; table-layout: auto; }
+  .stats-t colgroup, .stats-t thead { display: none; }
+  .stats-t, .stats-t tbody, .stats-t tr, .stats-t td { display: block; width: 100%; }
+  .stats-t tr { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .stats-t td { border: 0; padding: 0; text-align: left !important; }
+  .stats-t td:first-child { grid-column: 1 / -1; }
+}
+@container (max-width: 600px) { .stats-t td[data-h]:not(:first-child)::before { content: attr(data-h); display: block; font-size: 12px; color: var(--text-2); } }
+.allsrv-t td[data-h="Server"] { min-width: 170px; }
+.allsrv-t td.num { white-space: nowrap; }
+.allsrv-t td[data-h="Warnings"] { min-width: 120px; }
+.allsrv-t td[data-h="Actions"] { min-width: 0; white-space: nowrap; }
+.allsrv-t td[data-h="Actions"] .row { flex-wrap: nowrap !important; gap: 4px; }
+.allsrv-t th, .allsrv-t td { padding-left: 8px; padding-right: 8px; }
+/* The selected file must be visible without relying on colour alone: bar + bold text. */
+.cfg-grid > nav .navbtn[aria-current="true"] { box-shadow: inset 3px 0 0 var(--accent); font-weight: 600; color: var(--text); background: var(--raised); }

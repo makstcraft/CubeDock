@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 200" width="880" height="200" role="img" aria-labelledby="t d">
+  <title id="t">CubeDock</title>
+  <desc id="d">CubeDock logo: an orange pixel cube. Host and manage Minecraft servers on your PC.</desc>
+  <style>
+    .name { fill: #1d1f22; font: 700 76px "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; letter-spacing: -1.5px; }
+    .sub  { fill: #4c5157; font: 400 24px "Segoe UI", system-ui, sans-serif; }
+    @media (prefers-color-scheme: dark) {
+      .name { fill: #e8e6e1; }
+      .sub  { fill: #a9adb3; }
+    }
+  </style>
+  <g transform="translate(40 36) scale(16)" shape-rendering="crispEdges">
+    <path fill="#f0b78a" d="M3 0h2v1h3v2H0V1h3z"/>
+    <path fill="#d9874a" d="M0 3h4v4H1V6H0z"/>
+    <path fill="#a8551d" d="M4 3h4v3H7v1H4z"/>
+  </g>
+  <text class="name" x="200" y="112">CubeDock</text>
+  <text class="sub" x="203" y="152">Host and manage Minecraft servers on your PC</text>
+</svg>

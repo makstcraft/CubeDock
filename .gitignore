@@ -1,0 +1,23 @@
+node_modules/
+dist/
+.testdata/
+src-tauri/target/
+src-tauri/gen/
+*.log
+.env
+shots-ui/
+
+# Internal working docs: kept on the developer PC, never published
+PLAN.md
+PROGRESS.md
+FEATURES.md
+UI-REVIEW.md
+BUTTON-AUDIT.md
+
+# Local tooling, secrets and keys
+.claude/
+.env*
+*.key
+*.key.pub
+*.pem
+*.pfx

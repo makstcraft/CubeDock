@@ -1,0 +1,24 @@
+/* Console: log + prompt read as one terminal; suggestions open above the prompt */
+.console-panel { display: flex; flex-direction: column; overflow: visible; }
+.console-log { height: 320px; margin: 0 16px; border-radius: 6px 6px 0 0; border-bottom: 0; padding: 12px 14px; scroll-behavior: smooth; }
+.console-log .ln.mine { color: var(--text); }
+.console-log .ln.mine:nth-last-child(2n) { padding-top: 4px; }
+.console-log .lvl-ERROR { background: color-mix(in srgb, var(--bad) 7%, transparent); }
+
+.prompt { position: relative; display: flex; align-items: center; gap: 8px; margin: 0 16px; padding: 6px 6px 6px 14px; background: var(--sunk); border: 1px solid var(--line); border-radius: 0 0 6px 6px; }
+.prompt:focus-within { border-color: var(--accent); }
+.prompt-caret { color: var(--accent); font-weight: 600; }
+.prompt-input { flex: 1; min-width: 0; height: 32px; border: 0; background: none; outline: none; color: var(--text); }
+.prompt-input:focus-visible { outline: none; box-shadow: none; }
+.prompt-input::placeholder { color: var(--text-3); }
+.prompt-help { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 36px; padding: 8px 16px 14px; }
+.prompt-help code { color: var(--text); }
+
+.cmd-list { position: absolute; left: -1px; right: -1px; bottom: calc(100% + 4px); z-index: 20; list-style: none; margin: 0; padding: 6px; background: var(--card, var(--raised)); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: var(--shadow); max-height: 320px; overflow: auto; }
+.cmd-list li { display: grid; grid-template-columns: minmax(180px, auto) 1fr auto; align-items: center; gap: 12px; min-height: 36px; padding: 0 10px; border-radius: 4px; cursor: pointer; }
+.cmd-list li[aria-selected="true"] { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
+.cmd-list code { font-family: "JetBrains Mono", monospace; font-size: 13px; color: var(--text); white-space: nowrap; }
+.cmd-list .muted { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmd-list .cmd-foot { display: flex; gap: 6px; grid-template-columns: none; min-height: 28px; cursor: default; color: var(--text-3); font-size: 12px; border-top: 1px solid var(--hair, var(--line)); margin-top: 4px; border-radius: 0; }
+.src { font-size: 12px; padding: 0 6px; height: 20px; display: inline-flex; align-items: center; border-radius: 2px; color: var(--text-3); border: 1px solid var(--line); white-space: nowrap; }
+.src.mod { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }

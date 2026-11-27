@@ -1,0 +1,71 @@
+/* Motion rules — loaded last.
+   Rule of thumb: animate only feedback, state change, origin, or one-off attention.
+   Daily, high-frequency things (tab switches, table hover, rail selection) stay instant. */
+
+:root {
+  --dur-press: 100ms;   /* buttons, toggles */
+  --dur-fast: 150ms;    /* colour changes, small popovers */
+  --dur-in: 300ms;      /* modal / panel entrance */
+  --dur-toast: 200ms;
+  --ease-out: cubic-bezier(0.05, 0.7, 0.1, 1);   /* entering: decelerate */
+  --ease-in: cubic-bezier(0.3, 0, 0.8, 0.15);    /* leaving: accelerate */
+  --ease-std: cubic-bezier(0.2, 0, 0, 1);        /* on-screen moves */
+}
+
+/* Press feedback within 100ms; only transform/opacity/colours, never "all" */
+.btn { transition: background-color var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std), transform var(--dur-press) var(--ease-std); }
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.choice, .iconcell { transition: border-color var(--dur-fast) var(--ease-std), transform var(--dur-press) var(--ease-std); }
+.choice:active:not(:disabled), .iconcell:active:not(:disabled) { transform: scale(0.985); }
+
+/* Toggle: a transition (reversible mid-way), 100ms */
+.toggle { transition: background-color var(--dur-press) var(--ease-std), border-color var(--dur-press) var(--ease-std); }
+.toggle::after { transition: transform var(--dur-press) var(--ease-std); }
+
+/* Tabs, table rows, rail: no animation (frequency decides) */
+.tab, .slot, .navbtn, .t tr, .t td { transition: none; }
+
+/* Modal: enters from scale(.95) + fade, centre origin, 300ms decelerate */
+.scrim { animation: scrim-in var(--dur-in) var(--ease-out); }
+.modal { animation: modal-in var(--dur-in) var(--ease-out); transform-origin: 50% 50%; }
+@keyframes scrim-in { from { opacity: 0; } }
+@keyframes modal-in { from { opacity: 0; transform: scale(0.95); } }
+
+/* Toasts enter from the bottom edge they live on */
+.toast { animation: toast-in var(--dur-toast) var(--ease-out); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* Demo panel grows from the button that opened it (bottom-right origin) */
+.demo-panel { transform-origin: 100% 100%; animation: pop-in 180ms var(--ease-out); }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.95); } }
+
+/* Progress: compositor-friendly scaleX instead of animating width */
+.progress > span { width: 100% !important; transform-origin: 0 50%; transform: scaleX(var(--p, 0)); transition: transform 300ms var(--ease-std); }
+
+/* Loading: skeletons appear only if loading lasts > 300ms */
+.skeleton { animation: skel-delay 0s 300ms both, shimmer 1.2s 300ms infinite linear; }
+@keyframes skel-delay { from { visibility: hidden; } to { visibility: visible; } }
+
+/* Busy status glyphs: a calm pulse, not endless spinning next to text you read */
+.status .g.spin { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.35; } }
+
+/* Troubleshooter results: a rare moment, short stagger (60ms, first 5 only, <300ms total) */
+.finding-in { animation: finding-in 240ms var(--ease-out) both; animation-delay: calc(min(var(--i, 0), 4) * 60ms); }
+@keyframes finding-in { from { opacity: 0; transform: translateY(4px); } }
+
+/* Hover styles only on devices that hover, so they don't stick after a tap */
+@media (hover: none) {
+  .slot:hover, .navbtn:hover { background: none; }
+  .t tbody tr:hover td { background: none; }
+  .choice:hover { border-color: transparent; }
+}
+
+/* Reduced motion: drop movement and scale, keep gentle fades for state feedback */
+@media (prefers-reduced-motion: reduce) {
+  .btn:active:not(:disabled), .choice:active, .iconcell:active { transform: none; }
+  .modal, .toast, .demo-panel, .finding-in { animation-name: fade-only !important; animation-duration: 120ms !important; }
+  .status .g.spin { animation: none; }
+}
+[data-motion="reduce"] .btn:active:not(:disabled) { transform: none; }
+@keyframes fade-only { from { opacity: 0; } }

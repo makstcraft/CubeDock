@@ -1,0 +1,56 @@
+/* Animation + polish pass. Every animation here gives feedback, shows a state change
+   or shows where something went; frequent actions stay instant. All respect reduced motion. */
+
+/* View container keeps the old flex layout */
+.view { flex: 1; min-height: 0; display: flex; flex-direction: column; animation: view-in 180ms var(--ease-out) both; }
+.view > div[style*="grid-template-columns: 210px"] { flex: 1; min-height: 0; height: auto !important; }
+@keyframes view-in { from { opacity: 0; transform: translateY(4px); } }
+
+/* Wizard steps slide in the direction you're moving (forward = from right) */
+.step-in.fwd { animation: step-fwd 220ms var(--ease-out) both; }
+.step-in.back { animation: step-back 220ms var(--ease-out) both; }
+@keyframes step-fwd { from { opacity: 0; transform: translateX(12px); } }
+@keyframes step-back { from { opacity: 0; transform: translateX(-12px); } }
+
+/* Small confirmations pop in: copy check, completed steps, check results */
+.pop { animation: pop 220ms cubic-bezier(.2,.9,.3,1.3) both; }
+@keyframes pop { from { opacity: 0; transform: scale(.6); } }
+
+/* Sparklines draw themselves once when the overview opens */
+.spark .draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 700ms var(--ease-std) 120ms forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+/* Sent console commands fade in */
+.console .ln-new { animation: view-in 160ms var(--ease-out) both; }
+
+/* Status changes are noticed: colour eases when a server starts or stops */
+.status, .railglyph, .plate::after { transition: color 200ms var(--ease-std), background-color 200ms var(--ease-std); }
+.plate.ok::after { animation: notch 900ms var(--ease-out) 1; }
+@keyframes notch { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 60%, transparent); } 100% { box-shadow: 0 0 0 6px transparent; } }
+
+/* Notes and inline errors appear instead of jumping in */
+.note, .hint[role="alert"], p[role="alert"] { animation: view-in 200ms var(--ease-out) both; }
+
+/* Connect methods: selected row marked like the server rail */
+.t tr.method td { position: relative; }
+.t tr.method.is-on td { background: var(--accent-soft); }
+.t tr.method.is-on td:first-child::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; background: var(--accent); }
+
+/* Table rows that open something show a chevron on hover/focus (affordance) */
+.t tr.clickable td:last-child { position: relative; }
+.t tr.clickable:hover td:first-child, .t tr.clickable:focus-within td:first-child { box-shadow: inset 2px 0 0 var(--line-strong); }
+
+/* Polish: rail sub-line, header address, budget */
+.slot .sub .tone-ok { font-weight: 500; }
+.server-head h1 { font-size: var(--t-lg, 22px); }
+.budget-bar { height: 8px; border-radius: 2px; border: 0; background: var(--sunk); }
+.budget-bar > span { transition: width 300ms var(--ease-std); }
+.page > .stack-16 > .spread:first-child h1, .page > .spread:first-child h1 { font-size: var(--t-xl, 27px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .view, .step-in.fwd, .step-in.back, .pop, .console .ln-new, .note, .hint[role="alert"], p[role="alert"] { animation: fade-only 120ms both !important; }
+  .spark .draw { animation: none; stroke-dashoffset: 0; }
+  .plate.ok::after { animation: none; }
+}
+[data-motion="reduce"] .view, [data-motion="reduce"] .step-in, [data-motion="reduce"] .pop, [data-motion="reduce"] .note { animation: none !important; }
+[data-motion="reduce"] .spark .draw { animation: none; stroke-dashoffset: 0; }

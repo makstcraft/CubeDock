@@ -1,0 +1,5 @@
+/* Psychology-of-use details */
+/* Change blindness: the new row is briefly marked where the user is looking */
+.t tr.just-added td { animation: just-added 2.4s var(--ease-std, ease-out); }
+@keyframes just-added { 0%, 40% { background: var(--accent-soft); } }
+@media (prefers-reduced-motion: reduce) { .t tr.just-added td { animation: none; background: var(--accent-soft); } }

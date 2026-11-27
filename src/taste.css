@@ -1,0 +1,71 @@
+/* ================================================================
+   Visual restraint and polish
+   ================================================================ */
+
+/* Readability floor: body 14, secondary 13, nothing under 12 */
+body { font-size: 14px; line-height: 1.5; }
+.small, .hint, .budget-legend, .status { font-size: 13px; }
+.mono, .addr code, .console, .code, .diff { font-size: 13px; }
+.tag { font-size: 12px; height: 20px; }
+h4, .t th { font-size: 12px; letter-spacing: .04em; }
+.slot .sub { font-size: 12px; }
+
+/* Large type tracked tight; three clear tiers */
+h1 { font-size: 24px; letter-spacing: -0.02em; }
+h2 { font-size: 17px; letter-spacing: -0.01em; }
+.empty h2 { letter-spacing: -0.03em; }
+
+/* Icon weight matches text weight */
+svg.lucide { stroke-width: 1.5; }
+
+/* Hairlines: one low-contrast style for structure */
+[data-theme="dark"] { --line: rgba(232,230,225,.09); --hair: rgba(232,230,225,.06); --panel: #1b1e22; --card: #212429; }
+[data-theme="light"] { --line: rgba(29,31,34,.11); --hair: rgba(29,31,34,.07); --card: #ffffff; }
+
+/* Surfaces over lines: panels are a layered surface, not an outlined box */
+.panel { border: 0; background: var(--card); border-radius: 8px; }
+.panel-h { border-bottom: 1px solid var(--hair); padding: 12px 16px; }
+.panel-b { padding: 16px; }
+.box { border: 0; background: var(--card); border-radius: 8px; padding: 16px; }
+.choice { border: 1px solid transparent; background: var(--card); border-radius: 8px; padding: 14px; }
+.choice:hover { border-color: var(--line-strong); }
+
+/* Concentric radii: 8 surfaces, 4 controls, 2 tags */
+.btn, .input, .addr, .seg, .toggle { border-radius: 4px; }
+.modal { border-radius: 10px; border-color: var(--line); }
+
+/* Breathing room: roomier rows, hairline separators only */
+.t th { padding: 10px 14px; border-bottom: 1px solid var(--hair); }
+.t td { padding: 14px; border-bottom: 1px solid var(--hair); }
+.t tbody tr:last-child td { border-bottom: 0; }
+
+/* Button hierarchy: one solid primary; row actions quiet until hovered */
+.t .btn:not(.primary):not(.danger):not(.danger-solid) { background: transparent; border-color: transparent; color: var(--text-2); }
+.t tr:hover .btn:not(.primary):not(.danger):not(.danger-solid),
+.t .btn:not(.primary):not(.danger):not(.danger-solid):focus-visible { border-color: var(--line-strong); color: var(--text); }
+.addr .btn { background: transparent; border-color: transparent; }
+.addr .btn:hover { background: var(--raised); }
+.btn { transition: background-color .15s, border-color .15s, color .15s; }
+
+/* No coloured stripe on cards: tone = icon + tinted surface */
+.note, .note.warn, .note.bad, .note.ok, .note.info { border: 0; border-radius: 6px; padding: 12px 14px; }
+.toast { border: 1px solid var(--line-strong); border-radius: 6px; }
+
+/* Health: one hero reading + a quiet dense row, not six equal cards */
+.health { display: grid; grid-template-columns: minmax(260px, 1.2fr) 3fr; background: var(--card); border-radius: 8px; }
+.health .hero { padding: 18px 20px; border-right: 1px solid var(--hair); }
+.health .big { font-size: 44px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.health .rest { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.health .rest > div { padding: 16px; min-width: 0; }
+.health .rest > div + div { border-left: 1px solid var(--hair); }
+.health .rest .v { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 1350px) { .health { grid-template-columns: 1fr; } .health .hero { border-right: 0; border-bottom: 1px solid var(--hair); } }
+
+/* Signature: the server's block icon sits on a rack plate with a pixel status notch */
+.plate { position: relative; padding: 6px; background: var(--sunk); border-radius: 6px; line-height: 0; flex: none; }
+.plate::after { content: ""; position: absolute; right: -3px; top: 50%; width: 6px; height: 6px; margin-top: -3px; background: var(--plate-tone, var(--idle)); }
+.plate.ok { --plate-tone: var(--ok); } .plate.bad { --plate-tone: var(--bad); } .plate.warn { --plate-tone: var(--warn); } .plate.info { --plate-tone: var(--info); }
+
+/* Chrome dimmer than the work area so content leads */
+.rail, .titlebar { background: var(--bg); }
+.titlebar, .rail, .rail-nav, .budget, .tabs { border-color: var(--hair); }
