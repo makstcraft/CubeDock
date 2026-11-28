@@ -1,5 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { ago, marksIn, parseCoords, playerMarks, toScreen, toWorld, visibleRegions, zoomAt, type View } from "../mapView";
+import { ago, enderGrid, itemLabel, marksIn, parseCoords, playerMarks, sortInventory, toScreen, toWorld, visibleRegions, zoomAt, type View } from "../mapView";
+
+describe("inventory view", () => {
+  const it_ = (slot: string, id: string, count = 1) => ({ slot, id, count, hasExtraData: false });
+  it("names items plainly", () => {
+    expect(itemLabel("minecraft:diamond_sword")).toBe("Diamond sword");
+    expect(itemLabel("create:brass_ingot")).toBe("Brass ingot (create)");
+  });
+  it("places old numbered slots and new equipment, keeps anything unexpected", () => {
+    const old = sortInventory([it_("0", "minecraft:torch", 16), it_("103", "minecraft:iron_helmet"), it_("-106", "minecraft:shield"), it_("20", "minecraft:dirt"), it_("150", "mod:odd")], []);
+    expect(old.gear.map((g) => g.item?.id ?? null)).toEqual(["minecraft:iron_helmet", null, null, null, "minecraft:shield"]);
+    expect(old.hotbar[0]?.count).toBe(16);
+    expect(old.main[11]?.id).toBe("minecraft:dirt");
+    expect(old.other.map((o) => o.id)).toEqual(["mod:odd"]);
+    const neu = sortInventory([], [it_("feet", "minecraft:gold_boots"), it_("body", "minecraft:wolf_armor")]);
+    expect(neu.gear[3].item?.id).toBe("minecraft:gold_boots");
+    expect(neu.other.map((o) => o.slot)).toEqual(["body"]);
+    expect(enderGrid([it_("26", "minecraft:diamond")])[26]?.id).toBe("minecraft:diamond");
+  });
+});
 
 describe("players on the map", () => {
   const now = 1_000_000;

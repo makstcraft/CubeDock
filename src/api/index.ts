@@ -195,6 +195,10 @@ export interface MapTile { x: number; z: number; pngBase64: string; fromCache: b
 export interface LivePos { name: string; pos: [number, number, number] | null; dim: string | null; atMs: number }
 export interface OfflinePlayer { uuid: string; name: string | null; pos: [number, number, number] | null; dim: string | null; lastSeen: number | null; lastSeenSource: "app" | "file" }
 export interface MapPlayers { running: boolean; online: LivePos[]; notPollable: string[]; offline: OfflinePlayer[]; unreadableFiles: number }
+export interface ItemSlot { slot: string; id: string; count: number; hasExtraData: boolean }
+export interface PlayerSave { pos: [number, number, number] | null; dimension: string | null; health: number | null; food: number | null; xpLevel: number | null; gameMode: number | null; inventory: ItemSlot[]; enderChest: ItemSlot[]; equipment: ItemSlot[] }
+export interface PlayerDetail { uuid: string; save: PlayerSave; savedAt: number | null }
+export type PlayerCmd = { kind: "message"; text: string } | { kind: "toPlayer"; target: string } | { kind: "toPoint"; x: number; z: number; dim: MapDim };
 /** World map (Phase 3F). Read-only: drawing never changes the world. */
 export const apiMap = {
   regions: (id: string, dim: MapDim) => invoke<MapRegions>("map_regions", { id, dim }),
@@ -202,6 +206,10 @@ export const apiMap = {
   clearCache: (id: string) => invoke<number>("map_clear_cache", { id }),
   /** While the server runs this also asks it where online players are (answers show on the next call). */
   players: (id: string) => invoke<MapPlayers>("map_players", { id }),
+  /** Saved file of one player (uuid or name). Read-only. */
+  playerDetail: (id: string, who: string) => invoke<PlayerDetail>("map_player_detail", { id, who }),
+  /** Teleport or message an online player (server running). */
+  playerCommand: (id: string, name: string, cmd: PlayerCmd) => invoke<void>("map_player_command", { id, name, cmd }),
 };
 export const on = {
   consoleCleared: (f: (id: string) => void) => listen<string>("server://console-cleared", (e) => f(e.payload)),

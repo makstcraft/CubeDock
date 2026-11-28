@@ -96,6 +96,34 @@ export function ago(ms: number) {
   return `${Math.round(s / 86400)} days ago`;
 }
 
+// ---------- inventories (view only) -----------------------------------------------------------
+
+interface Slot { slot: string; id: string; count: number; hasExtraData: boolean }
+
+/** "minecraft:diamond_sword" → "Diamond sword"; modded ids keep their namespace in brackets. */
+export function itemLabel(id: string) {
+  const [ns, name] = id.includes(":") ? id.split(":", 2) : ["minecraft", id];
+  const words = name.replace(/_/g, " ");
+  const nice = words.charAt(0).toUpperCase() + words.slice(1);
+  return ns === "minecraft" ? nice : `${nice} (${ns})`;
+}
+
+const ARMOUR: [string, string, string][] = [["head", "103", "Head"], ["chest", "102", "Chest"], ["legs", "101", "Legs"], ["feet", "100", "Feet"], ["offhand", "-106", "Off hand"]];
+
+/** Split a saved player into what the panel shows. Works for old (numbered slots) and new
+ *  (1.21.5+ `equipment`) files. Nothing is dropped: unexpected slots go to `other`. */
+export function sortInventory(inventory: Slot[], equipment: Slot[]) {
+  const bySlot = new Map(inventory.map((i) => [i.slot, i]));
+  const eq = new Map(equipment.map((i) => [i.slot, i]));
+  const gear = ARMOUR.map(([key, num, label]) => ({ label, item: eq.get(key) ?? bySlot.get(num) ?? null }));
+  const grid = (from: number, n: number) => Array.from({ length: n }, (_, k) => bySlot.get(String(from + k)) ?? null);
+  const used = new Set([...ARMOUR.map((a) => a[1]), ...Array.from({ length: 36 }, (_, k) => String(k))]);
+  const usedEq = new Set(ARMOUR.map((a) => a[0]));
+  const other = [...inventory.filter((i) => !used.has(i.slot)), ...equipment.filter((i) => !usedEq.has(i.slot))];
+  return { gear, hotbar: grid(0, 9), main: grid(9, 27), other };
+}
+export const enderGrid = (items: Slot[]) => { const m = new Map(items.map((i) => [i.slot, i])); return Array.from({ length: 27 }, (_, k) => m.get(String(k)) ?? null); };
+
 // ---------- pins (stored on this PC only) -------------------------------------------------------
 
 export interface Pin { id: string; name: string; x: number; z: number }

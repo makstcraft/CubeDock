@@ -29,6 +29,21 @@
 .map-player-l { max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
 .map-card { position: absolute; right: 12px; top: 12px; width: min(300px, calc(100% - 24px)); padding: 12px; border-radius: 8px; background: var(--card);
   border: 1px solid var(--line-strong); box-shadow: 0 6px 24px rgba(0,0,0,.25); display: grid; gap: 10px; cursor: default; user-select: text; }
+.map-panel { position: absolute; right: 8px; top: 8px; bottom: 8px; width: min(360px, calc(100% - 16px)); overflow: auto; padding: 12px; border-radius: 8px;
+  background: var(--card); border: 1px solid var(--line-strong); box-shadow: 0 6px 24px rgba(0,0,0,.25); display: flex; flex-direction: column; gap: 10px; cursor: default; user-select: text; }
+.map-panel-h { margin: 0; font-size: 17px; }
+.map-panel-sub { margin: 6px 0 0; font-size: 14px; }
+.inv-gear { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.inv-gear li { display: grid; grid-template-columns: 64px 1fr; gap: 8px; }
+.inv-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 2px; }
+.inv-grid.hotbar { margin-top: 4px; }
+.inv-cell { position: relative; aspect-ratio: 1; min-width: 0; border-radius: 3px; background: var(--raised); border: 1px solid var(--line);
+  font-size: 12px; line-height: 1.05; padding: 2px; overflow: hidden; display: flex; align-items: flex-start; }
+.inv-cell.empty { background: var(--sunk); }
+.inv-ini { font-weight: 600; font-size: 12px; }
+.inv-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.inv-count { position: absolute; right: 2px; bottom: 1px; font-size: 12px; font-weight: 600; background: var(--card); padding: 0 2px; border-radius: 2px; }
+.inv-extra { position: absolute; left: 2px; bottom: 1px; color: var(--accent); font-size: 12px; }
 .map-card-dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
 .map-card-dl dt { color: var(--text-2); }
 .map-card-dl dd { margin: 0; }

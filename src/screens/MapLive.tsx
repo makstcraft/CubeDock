@@ -2,8 +2,9 @@
 // Pan with drag or arrow keys, zoom with the wheel, buttons or + and -. Right-click (or Shift+F10 /
 // the Menu key) for pins, coordinates and details. Pins stay on this PC.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Copy, Crosshair, Info, MapPin, Minus, Pencil, Plus, Trash2, User, X } from "lucide-react";
-import { apiMap, errText, fmtBytes, fmtDate, type MapDim, type MapPlayers, type MapRegions, type TileStats } from "../api";
+import { Copy, Crosshair, Info, MapPin, Minus, Navigation, Pencil, Plus, Trash2, User } from "lucide-react";
+import { MapPlayerPanel } from "../components/MapPlayerPanel";
+import { apiMap, errText, fmtBytes, type MapDim, type MapPlayers, type MapRegions, type TileStats } from "../api";
 import { ago, cleanPinName, loadPins, marksIn, parseCoords, playerMarks, REGION, savePins, scaleOf, toScreen, toWorld, visibleRegions, zoomAt, ZOOMS, type Pin, type PlayerMark, type View } from "../mapView";
 import { useApp } from "../state";
 import { Modal, Note, Seg } from "../components/ui";
@@ -172,6 +173,16 @@ export function MapLive({ s }: { s: Server }) {
       { label: "Copy coordinates", icon: <Copy size={14} />, hint: `${at.x}, ${at.z}`, onSelect: () => copy(`${at.x}, ${at.z}`) },
       { label: "Go to coordinates…", onSelect: () => setTimeout(() => goRef.current?.focus(), 0) },
     );
+    // Teleport an online player to this point (lands on safe ground there).
+    const movable = running ? (people?.online ?? []).map((p) => p.name).filter((n) => /^[A-Za-z0-9_]{1,16}$/.test(n)).slice(0, 5) : [];
+    if (movable.length) {
+      items.push({ sep: true });
+      movable.forEach((n) => items.push({ label: `Teleport ${n} here`, icon: <Navigation size={14} />, hint: `X ${at.x}, Z ${at.z}`, onSelect: () => confirm({
+        title: `Teleport ${n} here?`, action: "Teleport",
+        body: <div className="stack-12"><p>{n} moves to X {at.x}, Z {at.z} in {DIM_LABEL[dim]}, standing on the nearest safe ground there{dim === "nether" ? " below the Nether roof" : ""}.</p><p className="small muted">Nothing in the world is changed.</p></div>,
+        onConfirm: () => apiMap.playerCommand(s.id, n, { kind: "toPoint", x: at.x, z: at.z, dim }).then(() => toast(`${n} teleported`)).catch((e) => toast(errText(e), "bad")),
+      }) }));
+    }
     if (marks.length) {
       items.push({ sep: true });
       marks.slice(0, 8).forEach((m) => items.push({ label: `${m.online ? "● " : "○ "}${m.name}`, icon: <User size={14} />,
@@ -291,7 +302,8 @@ export function MapLive({ s }: { s: Server }) {
             onPointerDown={(e) => e.stopPropagation()} onClick={() => setSel(m.key)}>
             <span className="map-player-dot" aria-hidden>{m.online ? "●" : "○"}</span><span className="map-player-l">{m.name}</span>
           </button>; })}
-        {selected && <PlayerCard m={selected} now={now} onClose={() => { setSel(null); boxRef.current?.focus(); }} onGo={() => showPlayer(selected)} dimLabel={(d) => { const k = dimOfId(d); return k ? DIM_LABEL[k] : d ?? "Not known"; }} />}
+        {selected && <MapPlayerPanel s={s} m={selected} now={now} others={(people?.online ?? []).map((p) => p.name).filter((n) => n !== selected.name)}
+          onClose={() => { setSel(null); boxRef.current?.focus(); }} onCentre={() => showPlayer(selected)} dimLabel={(d) => { const k = dimOfId(d); return k ? DIM_LABEL[k] : d ?? "Not known"; }} />}
         <span className="map-cross" aria-hidden />
       </div>
       <div className="spread small" style={{ flexWrap: "wrap", gap: 8 }}>
@@ -319,23 +331,6 @@ export function MapLive({ s }: { s: Server }) {
         <div className="small stack">{summary}
           <p className="muted">The map shows the world as last saved. Minecraft saves every few minutes, so very recent changes may not be on it yet. Colours are CubeDock’s own, not the game’s textures.</p></div>
       </Modal>}
-    </div>
-  );
-}
-
-/** Details of one player, shown on the map. Read-only for now. */
-function PlayerCard({ m, now, onClose, onGo, dimLabel }: { m: PlayerMark; now: number; onClose: () => void; onGo: () => void; dimLabel: (d: string | null) => string }) {
-  return (
-    <div className="map-card" role="dialog" aria-label={`${m.name} details`} onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}>
-      <div className="spread"><strong>{m.name}</strong><button className="btn ghost sm icon" aria-label="Close details" onClick={onClose} autoFocus><X size={13} /></button></div>
-      <dl className="map-card-dl small">
-        <dt>Status</dt><dd>{m.online ? <span className="tone-ok">● Online</span> : <span className="tone-idle">○ Offline</span>}</dd>
-        <dt>Position</dt><dd className="mono">{m.x === null ? "Not known yet" : `X ${m.x}, Y ${m.y}, Z ${m.z}`}</dd>
-        <dt>Dimension</dt><dd>{dimLabel(m.dim)}</dd>
-        {m.online ? <><dt>Reported</dt><dd>{m.atMs ? ago(now - m.atMs) : "Waiting for the server"}{m.stale && m.atMs ? <span className="tone-warn"> ◆ may be out of date</span> : null}</dd></>
-          : <><dt>Last seen</dt><dd>{m.lastSeen ? <>{fmtDate(m.lastSeen)} <span className="muted">({m.lastSeenSource === "app" ? "CubeDock saw them leave" : "when the server last saved their file"})</span></> : "Not known"}</dd></>}
-      </dl>
-      {m.x !== null && <button className="btn sm" onClick={onGo}><Crosshair size={13} />Centre on {m.name}</button>}
     </div>
   );
 }

@@ -499,6 +499,89 @@ pub async fn map_players(st: St<'_>, id: String) -> Result<MapPlayers> {
     Ok(MapPlayers { running, online, not_pollable, offline, unreadable_files })
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayerDetail {
+    pub uuid: String,
+    pub save: crate::worldread::PlayerSave,
+    /// When the server last saved this file (seconds). For an online player the file can be
+    /// a few minutes behind what they have now.
+    pub saved_at: Option<u64>,
+}
+
+fn uuid_ok(u: &str) -> bool { u.len() == 36 && u.chars().all(|c| c.is_ascii_hexdigit() || c == '-') }
+
+/// Read one player's saved file (health, food, XP, inventory, armour, off hand, ender chest).
+/// Read-only. `who` is a uuid, or a name looked up in usercache.json.
+#[tauri::command]
+pub async fn map_player_detail(st: St<'_>, id: String, who: String) -> Result<PlayerDetail> {
+    let (dir, _) = st.instance(&id)?;
+    let level = crate::commands4::level_name(&dir);
+    if !crate::worlds::valid_name(&level) { return Err(AppError::Invalid("The world folder name in server.properties isn't one CubeDock can read safely.".into())); }
+    let who = who.to_lowercase();
+    let uuid = if uuid_ok(&who) { who } else {
+        if !crate::process::pollable_name(&who) { return Err(AppError::Invalid("That isn't a player name.".into())); }
+        crate::stats::usercache(&dir).into_iter().find(|(_, n)| n.to_lowercase() == who).map(|(u, _)| u)
+            .ok_or_else(|| AppError::NotFound("The server hasn’t saved this player yet. Their details appear after the next save (usually within 5 minutes).".into()))?
+    };
+    tokio::task::spawn_blocking(move || {
+        let file = player_dirs(&dir, &level).into_iter().map(|d| d.join(format!("{uuid}.dat"))).find(|p| p.is_file())
+            .ok_or_else(|| AppError::NotFound("The server hasn’t saved this player yet. Their details appear after the next save (usually within 5 minutes).".into()))?;
+        let m = std::fs::metadata(&file)?;
+        if m.len() > 4_000_000 { return Err(AppError::Invalid("This player file is too large to read safely.".into())); }
+        let save = crate::worldread::read_player(&file).map_err(|e| AppError::Other(format!("Couldn’t read this player’s file: {e}")))?;
+        let saved_at = m.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs());
+        Ok(PlayerDetail { uuid, save, saved_at })
+    }).await.map_err(|e| AppError::Other(e.to_string()))?
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum PlayerCmd {
+    /// Private message from the server console.
+    Message { text: String },
+    /// Teleport to another online player.
+    ToPlayer { target: String },
+    /// Teleport to a map point; lands on safe ground at that X, Z (Nether: below the roof).
+    ToPoint { x: i64, z: i64, dim: String },
+}
+
+/// The console command for an action, or why it isn't allowed. Pure, so it can be tested.
+pub fn player_command(name: &str, cmd: &PlayerCmd) -> std::result::Result<String, &'static str> {
+    if !crate::process::pollable_name(name) { return Err("CubeDock can only do this for Java player names."); }
+    match cmd {
+        PlayerCmd::Message { text } => {
+            let t: String = text.chars().filter(|c| !c.is_control()).collect::<String>().trim().chars().take(200).collect();
+            if t.is_empty() { return Err("Type a message first."); }
+            Ok(format!("tell {name} {t}"))
+        }
+        PlayerCmd::ToPlayer { target } => {
+            if !crate::process::pollable_name(target) || target.eq_ignore_ascii_case(name) { return Err("Choose another online player."); }
+            Ok(format!("tp {name} {target}"))
+        }
+        PlayerCmd::ToPoint { x, z, dim } => {
+            if x.abs() > 29_999_000 || z.abs() > 29_999_000 { return Err("That point is outside the world border."); }
+            let (d, under) = match dim.as_str() { "overworld" => ("minecraft:overworld", ""), "end" => ("minecraft:the_end", ""), "nether" => ("minecraft:the_nether", "under 120 "), _ => return Err("Unknown dimension.") };
+            // spreadplayers puts the player on the highest safe block (never inside walls or above lava).
+            Ok(format!("execute in {d} run spreadplayers {x} {z} 0 1 {under}false {name}"))
+        }
+    }
+}
+
+/// Teleport or message one online player. The server must be running and the player online.
+#[tauri::command]
+pub async fn map_player_command(st: St<'_>, id: String, name: String, cmd: PlayerCmd) -> Result<()> {
+    st.server_dir(&id)?;
+    let snap = st.procs.snapshot(&id).await;
+    if !matches!(snap.status, crate::process::Status::Running) { return Err(AppError::Busy("Start the server first.".into())); }
+    if !snap.players.iter().any(|p| p == &name) { return Err(AppError::Invalid(format!("{name} isn’t online."))); }
+    if let PlayerCmd::ToPlayer { target } = &cmd {
+        if !snap.players.iter().any(|p| p == target) { return Err(AppError::Invalid(format!("{target} isn’t online."))); }
+    }
+    let line = player_command(&name, &cmd).map_err(|e| AppError::Invalid(e.into()))?;
+    st.procs.send(&id, &line).await
+}
+
 /// Delete this server's map pictures (never the world). They are drawn again when viewed.
 #[tauri::command]
 pub async fn map_clear_cache(st: St<'_>, id: String) -> Result<u64> {
@@ -574,6 +657,24 @@ mod tests {
         let other = p.iter().find(|x| x.uuid == b).unwrap();
         assert_eq!((other.name.as_deref(), other.last_seen_source), (None, "file"));
         assert_eq!(other.pos, Some([20.0, 70.0, -5.0]));
+    }
+
+    #[test]
+    fn player_commands_are_checked() {
+        let m = |t: &str| PlayerCmd::Message { text: t.into() };
+        assert_eq!(player_command("Steve", &m("  hi there ")).unwrap(), "tell Steve hi there");
+        assert_eq!(player_command("Steve", &m("a\nop Steve")).unwrap(), "tell Steve aop Steve");
+        assert!(player_command("Steve", &m(" \n ")).is_err());
+        assert_eq!(player_command("Steve", &m(&"x".repeat(500))).unwrap().len(), "tell Steve ".len() + 200);
+        assert!(player_command(".Bedrock", &m("hi")).is_err());
+        assert!(player_command("Steve;op", &m("hi")).is_err());
+        assert_eq!(player_command("Steve", &PlayerCmd::ToPlayer { target: "Alex".into() }).unwrap(), "tp Steve Alex");
+        assert!(player_command("Steve", &PlayerCmd::ToPlayer { target: "steve".into() }).is_err());
+        assert!(player_command("Steve", &PlayerCmd::ToPlayer { target: "@a".into() }).is_err());
+        assert_eq!(player_command("Steve", &PlayerCmd::ToPoint { x: 10, z: -5, dim: "nether".into() }).unwrap(), "execute in minecraft:the_nether run spreadplayers 10 -5 0 1 under 120 false Steve");
+        assert_eq!(player_command("Steve", &PlayerCmd::ToPoint { x: 1, z: 2, dim: "overworld".into() }).unwrap(), "execute in minecraft:overworld run spreadplayers 1 2 0 1 false Steve");
+        assert!(player_command("Steve", &PlayerCmd::ToPoint { x: 40_000_000, z: 0, dim: "overworld".into() }).is_err());
+        assert!(player_command("Steve", &PlayerCmd::ToPoint { x: 0, z: 0, dim: "x".into() }).is_err());
     }
 
     #[test]
