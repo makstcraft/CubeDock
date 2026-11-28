@@ -1,0 +1,1 @@
+xpple/cubiomes commit 7990a4557dee094e1af39e358330c0b468de3ea8 (2026-11-28), MIT. Unmodified; tests.c, xradv.c (standalone program) and docs/ not copied. CubeDock's own wrapper is src-tauri/cubiomes_shim.c.

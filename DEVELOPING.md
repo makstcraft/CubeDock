@@ -5,7 +5,8 @@ The UI talks to Rust only through typed commands (`src/api/`). There is no shell
 
 ## Set up
 
-Needs Windows 10 or 11, Node 20+, Rust (MSVC toolchain), Visual Studio Build Tools (C++) and WebView2.
+Needs Windows 10 or 11, Node 20+, Rust (MSVC toolchain), Visual Studio Build Tools (C++), WebView2 and LLVM/Clang (`winget install LLVM.LLVM`).
+Clang builds the bundled seed-prediction library (`src-tauri/vendor/cubiomes`, MIT), which Microsoft's `cl` compiler can't build. `build.rs` uses `CUBIOMES_CC` if set, else `C:\Program Files\LLVM\bin\clang-cl.exe`, else `clang-cl` on PATH.
 
 ```
 npm install
@@ -69,6 +70,7 @@ All requests send a `ServerInstance/<version>` User-Agent; JSON answers are cach
 | @tauri-apps/plugin-updater | app updates from GitHub Releases |
 | vitest | frontend tests |
 | oxlint | lint |
+| cc (Rust, build only) | compiles the vendored cubiomes C code with clang-cl |
 | playwright-core | screenshot scripts and driving the dev app for manual checks (`scripts/cdp.mjs`) |
 
 Rust crates are listed in `src-tauri/Cargo.toml`. The companion stats plugin (`companion-plugin/`) is built with `node scripts/build-companion.mjs` (JDK 17+).

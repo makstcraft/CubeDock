@@ -13,6 +13,8 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+# Phase 3F seed map: compiles the vendored cubiomes C library (needs clang; MSVC's cl can't build it).
+cc = "1"
 
 [dependencies]
 tauri = { version = "2", features = ["tray-icon"] }
