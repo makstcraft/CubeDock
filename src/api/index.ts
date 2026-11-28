@@ -210,6 +210,8 @@ export const apiMap = {
   playerDetail: (id: string, who: string) => invoke<PlayerDetail>("map_player_detail", { id, who }),
   /** Teleport or message an online player (server running). */
   playerCommand: (id: string, name: string, cmd: PlayerCmd) => invoke<void>("map_player_command", { id, name, cmd }),
+  /** Item pictures read from this PC's own Minecraft Java install (never shipped or downloaded). */
+  itemIcons: (id: string, items: string[]) => invoke<{ source: string | null; icons: Record<string, string | null> }>("map_item_icons", { id, items }),
 };
 export const on = {
   consoleCleared: (f: (id: string) => void) => listen<string>("server://console-cleared", (e) => f(e.payload)),

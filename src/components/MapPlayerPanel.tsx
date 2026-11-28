@@ -12,15 +12,18 @@ type Item = { slot: string; id: string; count: number; hasExtraData: boolean } |
 const MODES = ["Survival", "Creative", "Adventure", "Spectator"];
 
 /** Picture-like grid: initials + count per slot (full names are in the list under it). */
-function Grid({ items, label }: { items: Item[]; label: string }) {
+type Icons = Record<string, string | null>;
+
+function Grid({ items, label, icons }: { items: Item[]; label: string; icons: Icons }) {
   return (
     <div className="inv-grid" aria-hidden title={label}>
       {items.map((item, k) => {
         if (!item) return <span key={k} className="inv-cell empty" />;
         const name = itemLabel(item.id);
         const ini = name.replace(/\(.*\)/, "").split(/\s+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
-        return <span key={k} className="inv-cell" title={`${name}${item.count > 1 ? ` × ${item.count}` : ""}${item.hasExtraData ? " ✦" : ""}`}>
-          <span className="inv-ini">{ini}</span>
+        const pic = icons[item.id];
+        return <span key={k} className={`inv-cell${pic ? " pic" : ""}`} title={`${name}${item.count > 1 ? ` × ${item.count}` : ""}${item.hasExtraData ? " ✦" : ""}`}>
+          {pic ? <img className="inv-img" src={`data:image/png;base64,${pic}`} alt="" draggable={false} /> : <span className="inv-ini">{ini}</span>}
           {item.count > 1 && <span className="inv-count mono">{item.count}</span>}
           {item.hasExtraData && <span className="inv-extra">✦</span>}
         </span>;
@@ -46,13 +49,19 @@ export function MapPlayerPanel({ s, m, now, others, onClose, onCentre, dimLabel 
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [tpTo, setTpTo] = useState<string | null>(null);
+  const [icons, setIcons] = useState<Icons>({});
+  const [iconSource, setIconSource] = useState<string | null | undefined>(undefined);
   const who = m.key.startsWith("off:") ? m.key.slice(4) : m.name;
   const running = s.status === "running";
 
   const loadRow = () => api2.players(s.id).then((d) => setRow(d.rows.find((r) => r.name.toLowerCase() === m.name.toLowerCase()) ?? null)).catch(() => setRow(null));
   useEffect(() => {
     setDetail(null); setDetailErr("");
-    apiMap.playerDetail(s.id, who).then(setDetail).catch((e) => setDetailErr(errText(e)));
+    apiMap.playerDetail(s.id, who).then((d) => {
+      setDetail(d);
+      const ids = [...new Set([...d.save.inventory, ...d.save.enderChest, ...d.save.equipment].map((i) => i.id))];
+      if (ids.length) apiMap.itemIcons(s.id, ids).then((r) => { setIcons(r.icons); setIconSource(r.source); }).catch(() => setIconSource(null));
+    }).catch((e) => setDetailErr(errText(e)));
     loadRow();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.id, who]);
@@ -113,18 +122,19 @@ export function MapPlayerPanel({ s, m, now, others, onClose, onCentre, dimLabel 
             <dt>Game mode</dt><dd>{sv?.gameMode != null ? MODES[sv.gameMode] ?? "Not available" : "Not available"}</dd>
           </dl>
           <h5 className="map-panel-sub">Armour and off hand</h5>
-          <ul className="inv-gear">{inv!.gear.map((g) => <li key={g.label}><span className="muted small">{g.label}</span> {g.item ? <span className="small">{itemLabel(g.item.id)}{g.item.hasExtraData ? " ✦" : ""}</span> : <span className="small muted">Empty</span>}</li>)}</ul>
+          <ul className="inv-gear">{inv!.gear.map((g) => <li key={g.label}><span className="muted small">{g.label}</span> {g.item ? <span className="small row" style={{ gap: 6 }}>{icons[g.item.id] && <img className="inv-img sm" src={`data:image/png;base64,${icons[g.item.id]}`} alt="" />}{itemLabel(g.item.id)}{g.item.hasExtraData ? " ✦" : ""}</span> : <span className="small muted">Empty</span>}</li>)}</ul>
           <h5 className="map-panel-sub">Inventory</h5>
-          <Grid items={inv!.main} label="Inventory" />
-          <Grid items={inv!.hotbar} label="Hotbar" />
+          <Grid items={inv!.main} label="Inventory" icons={icons} />
+          <Grid items={inv!.hotbar} label="Hotbar" icons={icons} />
           <p className="small muted" style={{ margin: 0 }}>Hotbar (slots 1–9)</p>
           <ItemList items={inv!.hotbar} empty="Nothing in the hotbar" />
           <p className="small muted" style={{ margin: 0 }}>Inventory (slots 10–36)</p>
           <ItemList items={inv!.main} offset={9} empty="Nothing in the inventory" />
           {inv!.other.length > 0 && <p className="small">Also carried: {inv!.other.map((o) => `${itemLabel(o.id)}${o.count > 1 ? ` × ${o.count}` : ""}`).join(", ")}</p>}
           <h5 className="map-panel-sub">Ender chest</h5>
-          {detail.save.enderChest.length ? <><Grid items={enderGrid(detail.save.enderChest)} label="Ender chest" /><ItemList items={enderGrid(detail.save.enderChest)} /></> : <p className="small muted">Empty</p>}
+          {detail.save.enderChest.length ? <><Grid items={enderGrid(detail.save.enderChest)} label="Ender chest" icons={icons} /><ItemList items={enderGrid(detail.save.enderChest)} /></> : <p className="small muted">Empty</p>}
           <p className="small muted">✦ Has enchantments, a name or contents. Inventory editing isn’t available yet.</p>
+          {iconSource !== undefined && <p className="small muted">{iconSource ? `Item pictures come from the Minecraft ${iconSource} game files on this PC. Items without one show their initials.` : "Item pictures appear when Minecraft Java Edition is installed on this PC. Until then items show their initials."}</p>}
         </>}
       </section>
 
