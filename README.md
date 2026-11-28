@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/banner.svg" alt="CubeDock — Host and manage Minecraft servers on your PC" width="680"></p>
 
-CubeDock lets you create and run your own Minecraft Java server on your Windows PC, without typing commands or learning about Java.
+<p align="center">CubeDock lets you create and run your own Minecraft Java server on your Windows PC, without typing commands or learning about Java.</p>
 
 <p align="center"><a href="https://github.com/makstcraft/CubeDock/releases/latest/download/CubeDock-Setup.exe"><b>⬇ Download CubeDock for Windows</b></a><br><sub>Windows 10 and 11 · free · <a href="https://github.com/makstcraft/CubeDock/releases/latest">release notes</a></sub></p>
 
