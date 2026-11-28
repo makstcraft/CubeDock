@@ -11,8 +11,30 @@ export const isTauri = () => typeof window !== "undefined" && "__TAURI_INTERNALS
 export const DEMO: boolean = import.meta.env.DEV && !isTauri();
 
 export interface ApiError { kind: string; message: string }
+/** Thrown when the user cancelled something on purpose: callers show nothing. */
+export class Silent extends Error {}
 export const errText = (e: unknown) =>
-  typeof e === "object" && e && "message" in e ? String((e as ApiError).message) : String(e);
+  e instanceof Silent ? "" : typeof e === "object" && e && "message" in e ? String((e as ApiError).message) : String(e);
+
+export interface EulaState { record: boolean; file: boolean; needsFile: boolean }
+export const apiEula = {
+  status: (id: string) => invoke<EulaState>("eula_status", { id }),
+  /** Only the EULA dialog calls this, after the user ticked the box and clicked the button. */
+  accept: (id: string, agreed: boolean) => invoke<void>("eula_accept", { id, agreed }),
+};
+/** The EULA dialog registers here. It resolves true only after the user's own acceptance. */
+let eulaGate: ((id: string) => Promise<boolean>) | null = null;
+export const setEulaGate = (f: typeof eulaGate) => { eulaGate = f; };
+export const isEulaNeeded = (e: unknown) => typeof e === "object" && !!e && (e as ApiError).kind === "eula_needed";
+/** Start (or restart): if the EULA isn't accepted, ask the user, then try once more. Cancel starts nothing. */
+export const startGated = (cmd: "start_server" | "restart_server") => async (id: string): Promise<void> => {
+  try { await invoke<void>(cmd, { id }); }
+  catch (e) {
+    if (!isEulaNeeded(e) || !eulaGate) throw e;
+    if (!(await eulaGate(id))) throw new Silent("EULA not accepted");
+    await invoke<void>(cmd, { id });
+  }
+};
 
 export interface ServerDto {
   id: string; name: string; iconId: string; iconData: string | null; status: Exclude<ServerStatus, "installing" | "update">;
@@ -51,9 +73,9 @@ export const api = {
   previewCreate: (software: string, version: string, name: string, customJar: string | null = null) => invoke<CreatePreview>("preview_create", { software, version, name, customJar }),
   createServer: (req: CreateRequest) => invoke<string>("create_server", { req }),
   cancelJob: (jobId: string) => invoke<boolean>("cancel_job", { jobId }),
-  start: (id: string) => invoke<void>("start_server", { id }),
+  start: (id: string) => startGated("start_server")(id),
   stop: (id: string) => invoke<void>("stop_server", { id }),
-  restart: (id: string) => invoke<void>("restart_server", { id }),
+  restart: (id: string) => startGated("restart_server")(id),
   forceStop: (id: string) => invoke<void>("force_stop_server", { id }),
   send: (id: string, text: string) => invoke<void>("send_command", { id, text }),
   log: (id: string) => invoke<LogLine[]>("server_log", { id }),
@@ -96,6 +118,16 @@ export const api5 = {
   run: (id: string, version: string) => invoke<string>("update_run", { id, version }),
   rollback: (id: string) => invoke<string>("update_rollback", { id }),
   forget: (id: string) => invoke<void>("update_forget_rollback", { id }),
+};
+export interface OptimiseItem { projectId: string; title: string; licence: string; does: string; optional: boolean; state: "add" | "installed" | "no-version" | "conflict" | "blocked"; note: string | null; versionNumber: string | null; size: number }
+export interface OptimiseApplied { appliedAt: string; mods: { projectId: string; title: string; fileName: string }[]; memory: { before: number; after: number } | null; props: { key: string; before: string | null; after: string }[]; check: string }
+export interface OptimisePlan { software: string; mcVersion: string; maxPlayers: number; totalMb: number; cpuThreads: number; running: boolean; eula: boolean; noModsReason: string | null;
+  items: OptimiseItem[]; memory: { currentMb: number; recommendedMb: number; capMb: number; change: boolean; reason: string };
+  gameplay: { key: string; label: string; current: string; suggested: string; effect: string }[]; hasProperties: boolean; applied: OptimiseApplied | null }
+export const apiOpt = {
+  plan: (id: string) => invoke<OptimisePlan>("optimise_plan", { id }),
+  apply: (id: string, choice: { mods: string[]; memory: boolean; gameplay: string[] }) => invoke<string>("optimise_apply", { id, choice }),
+  undo: (id: string) => invoke<{ kept: string[] }>("optimise_undo", { id }),
 };
 export interface Role { key: string; name: string; weight: number; nodes: string[]; preset: boolean }
 export interface RolesView { supported: boolean; reason: string | null; installed: boolean; running: boolean; loaded: boolean; roles: Role[]; applied: Role[]; members: [string, string][]; ops: string[];

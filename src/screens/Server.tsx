@@ -1,4 +1,5 @@
 import { UpdatePanel } from "../components/UpdatePanel";
+import { OptimisePanel } from "../components/OptimisePanel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Archive, ArrowRight, Ban, ChevronRight, Crown, Download, File, Folder, Lock, Play, Plus, RefreshCw, RotateCcw, Search, Square, Trash2,UserMinus, Wrench, AlertTriangle } from "lucide-react";
 import { useApp, LIVE_TABS, type ServerTab } from "../state";
@@ -439,6 +440,7 @@ const laterPhase: Record<ServerTab, string> = {
 const OVERVIEW_DEFS: SectionDef[] = [
   { id: "update", label: "Updates", locked: true },
   { id: "health", label: "Health: TPS, memory, CPU, players, disk" },
+  { id: "optimise", label: "Optimise server" },
   { id: "autosleep", label: "Auto-sleep", locked: true },
   { id: "console", label: "Console" },
   { id: "software", label: "Software details" },
@@ -492,7 +494,7 @@ function LiveOverview({ s }: { s: Server }) {
   const [copying, setCopying] = useState(false);
   const ed = useLayoutEditor(useMemo(() => loadOverview(s.id, OVERVIEW_DEFS), [s.id]), OVERVIEW_DEFS, (v) => saveOverview(s.id, v));
 
-  const render = (id: string) => id === "update" ? <UpdatePanel s={s} /> : id === "health" ? health : id === "autosleep" ? <AutoSleep s={s} /> : id === "console" ? <Console s={s} />
+  const render = (id: string) => id === "update" ? <UpdatePanel s={s} /> : id === "health" ? health : id === "optimise" ? <OptimisePanel s={s} /> : id === "autosleep" ? <AutoSleep s={s} /> : id === "console" ? <Console s={s} />
     : id === "software" ? <p className="small faint">Server software: {s.software} {s.version}{s.build ? ` build ${s.build}` : ""} · {s.javaVersion} · <button className="linkbtn" onClick={() => go({ name: "settings" })}>Java runtimes</button></p> : null;
   const health = (
       <div className="health" aria-label="Health">

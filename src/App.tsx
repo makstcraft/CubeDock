@@ -9,6 +9,7 @@ import { pc, statusInfo } from "./data/servers";
 import { api, DEMO, errText, on, reserves } from "./api";
 import { ServerIcon } from "./icons/serverIcons";
 import { ConfirmHost, Later, Modal, Toasts } from "./components/ui";
+import { EulaGate } from "./components/EulaGate";
 import { Home } from "./screens/Home";
 import { CommandPalette } from "./components/widgets";
 import { useStartupUpdateCheck } from "./components/AppUpdate";
@@ -171,6 +172,7 @@ export default function App() {
     {!DEMO && <CloseGuard />}
     {!DEMO && <AppUpdateWatch />}
     <ConfirmHost />
+    {!DEMO && <EulaGate />}
     <ContextMenuHost />
     <CommandPalette />
     <Toasts />

@@ -109,8 +109,8 @@ impl AppState {
     }
 
     pub fn launch_spec(&self, dir: &Path, i: &Instance) -> Result<LaunchSpec> {
-        if i.eula_accepted_at.is_none() {
-            return Err(AppError::Invalid("The Minecraft EULA hasn't been accepted for this server.".into()));
+        if !crate::eula::state(dir, i).accepted() {
+            return Err(AppError::EulaNeeded(crate::eula::NOT_ACCEPTED.into()));
         }
         let tail = launch_tail(i);
         let main = valid_launch(&tail).ok_or_else(|| AppError::Invalid("This server's start command in instance.json isn't one the app recognises.".into()))?;
@@ -155,7 +155,7 @@ impl AppState {
             folder: dir.to_string_lossy().into(),
             crash: s.crash.clone(),
             stop_overdue: s.stop_overdue,
-            eula_accepted: i.eula_accepted_at.is_some(),
+            eula_accepted: crate::eula::state(dir, i).accepted(),
             join_method: i.join_method.clone(),
             user_started: i.user_started,
         }
