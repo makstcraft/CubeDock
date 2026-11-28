@@ -18,6 +18,20 @@
   filter: drop-shadow(0 0 1px var(--bg)) drop-shadow(0 0 1px var(--bg)); }
 .map-pin { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; pointer-events: none; color: var(--accent); filter: drop-shadow(0 0 1px var(--bg)); }
 .map-pin-l { font-size: 12px; line-height: 1.2; padding: 1px 4px; border-radius: 3px; background: var(--card); color: var(--text); white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+/* Players: ● online (status colour + word in the label/card), ○ offline. */
+.map-player { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 3px; padding: 0 5px 0 3px; min-height: 24px;
+  border: 1px solid var(--line-strong); border-radius: 12px; background: var(--card); color: var(--text); font-size: 12px; line-height: 1; cursor: pointer; white-space: nowrap; }
+.map-player .map-player-dot { color: var(--idle); font-size: 12px; }
+.map-player.on .map-player-dot { color: var(--ok); }
+.map-player.on.stale .map-player-dot { color: var(--warn); }
+.map-player.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.map-player:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.map-player-l { max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+.map-card { position: absolute; right: 12px; top: 12px; width: min(300px, calc(100% - 24px)); padding: 12px; border-radius: 8px; background: var(--card);
+  border: 1px solid var(--line-strong); box-shadow: 0 6px 24px rgba(0,0,0,.25); display: grid; gap: 10px; cursor: default; user-select: text; }
+.map-card-dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
+.map-card-dl dt { color: var(--text-2); }
+.map-card-dl dd { margin: 0; }
 .map-zoom { min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
 .map-tools { gap: 16px; }
 .map-go { gap: 6px; flex-wrap: wrap; }

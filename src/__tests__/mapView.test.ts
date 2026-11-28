@@ -1,5 +1,31 @@
 import { describe, expect, it } from "vitest";
-import { parseCoords, toScreen, toWorld, visibleRegions, zoomAt, type View } from "../mapView";
+import { ago, marksIn, parseCoords, playerMarks, toScreen, toWorld, visibleRegions, zoomAt, type View } from "../mapView";
+
+describe("players on the map", () => {
+  const now = 1_000_000;
+  const m = playerMarks(
+    [{ name: "Zed", pos: [1.7, 64, -2.2], dim: "minecraft:overworld", atMs: now - 2000 },
+     { name: "Amy", pos: null, dim: null, atMs: 0 },
+     { name: "Old", pos: [5, 5, 5], dim: "minecraft:overworld", atMs: now - 60_000 }],
+    [{ uuid: "11111111-aaaa", name: null, pos: [10, 70, 10], dim: "minecraft:the_nether", lastSeen: 50, lastSeenSource: "file" }],
+    now);
+  it("orders online first, keeps unknown positions unknown, flags stale", () => {
+    expect(m.map((x) => x.name)).toEqual(["Amy", "Old", "Zed", "Unknown player (11111111)"]);
+    expect(m[0].x).toBeNull();
+    expect(m.find((x) => x.name === "Zed")).toMatchObject({ x: 1, z: -3, stale: false, online: true });
+    expect(m.find((x) => x.name === "Old")!.stale).toBe(true);
+    expect(m[0].stale).toBe(true);
+  });
+  it("draws only players in the shown dimension with a known position", () => {
+    expect(marksIn(m, "overworld").map((x) => x.name)).toEqual(["Old", "Zed"]);
+    expect(marksIn(m, "nether").map((x) => x.lastSeenSource)).toEqual(["file"]);
+  });
+  it("says how long ago", () => {
+    expect(ago(5000)).toBe("5 s ago");
+    expect(ago(3 * 3600_000)).toBe("3 h ago");
+    expect(ago(5 * 86400_000)).toBe("5 days ago");
+  });
+});
 
 describe("map view", () => {
   const v: View = { cx: 0, cz: 0, zoom: 3 }; // 1 px per block

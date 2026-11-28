@@ -192,11 +192,16 @@ export interface MapRegion { x: number; z: number; bytes: number; cached: boolea
 export interface MapRegions { world: string; dim: MapDim; hasTerrain: boolean; regions: MapRegion[]; cacheBytes: number; netherSliceY: number }
 export interface TileStats { chunks: number; missing: number; unreadable: number; tooOld: number; unsupported: number; unknownBlocks: [string, number][] }
 export interface MapTile { x: number; z: number; pngBase64: string; fromCache: boolean; meta: { version: number; renderedAt: number; stats: TileStats } }
+export interface LivePos { name: string; pos: [number, number, number] | null; dim: string | null; atMs: number }
+export interface OfflinePlayer { uuid: string; name: string | null; pos: [number, number, number] | null; dim: string | null; lastSeen: number | null; lastSeenSource: "app" | "file" }
+export interface MapPlayers { running: boolean; online: LivePos[]; notPollable: string[]; offline: OfflinePlayer[]; unreadableFiles: number }
 /** World map (Phase 3F). Read-only: drawing never changes the world. */
 export const apiMap = {
   regions: (id: string, dim: MapDim) => invoke<MapRegions>("map_regions", { id, dim }),
   tile: (id: string, dim: MapDim, x: number, z: number) => invoke<MapTile>("map_tile", { id, dim, x, z }),
   clearCache: (id: string) => invoke<number>("map_clear_cache", { id }),
+  /** While the server runs this also asks it where online players are (answers show on the next call). */
+  players: (id: string) => invoke<MapPlayers>("map_players", { id }),
 };
 export const on = {
   consoleCleared: (f: (id: string) => void) => listen<string>("server://console-cleared", (e) => f(e.payload)),

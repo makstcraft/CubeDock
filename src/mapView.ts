@@ -51,6 +51,51 @@ export function parseCoords(text: string): { x: number; z: number } | null {
   return { x: xi, z: zi };
 }
 
+// ---------- players ---------------------------------------------------------------------------
+
+export const DIM_ID = { overworld: "minecraft:overworld", nether: "minecraft:the_nether", end: "minecraft:the_end" } as const;
+/** An online position older than this is labelled "may be out of date". */
+export const STALE_MS = 15_000;
+
+export interface PlayerMark {
+  key: string; name: string; online: boolean; stale: boolean;
+  x: number | null; y: number | null; z: number | null;
+  /** Online: when the server reported it (ms). Offline: last seen (s) and where that date comes from. */
+  atMs: number | null; lastSeen: number | null; lastSeenSource: "app" | "file" | null;
+  /** Dimension id the player is in, or null if not reported. */
+  dim: string | null;
+}
+
+interface LiveIn { name: string; pos: [number, number, number] | null; dim: string | null; atMs: number }
+interface OffIn { uuid: string; name: string | null; pos: [number, number, number] | null; dim: string | null; lastSeen: number | null; lastSeenSource: "app" | "file" }
+
+/** Everyone, online first. Positions not reported yet stay null (shown as "position not known yet"). */
+export function playerMarks(online: LiveIn[], offline: OffIn[], now: number): PlayerMark[] {
+  const on: PlayerMark[] = online.map((p) => ({
+    key: "on:" + p.name, name: p.name, online: true, stale: !p.atMs || now - p.atMs > STALE_MS,
+    x: p.pos ? Math.floor(p.pos[0]) : null, y: p.pos ? Math.floor(p.pos[1]) : null, z: p.pos ? Math.floor(p.pos[2]) : null,
+    atMs: p.atMs || null, lastSeen: null, lastSeenSource: null, dim: p.dim,
+  }));
+  const off: PlayerMark[] = offline.map((p) => ({
+    key: "off:" + p.uuid, name: p.name ?? `Unknown player (${p.uuid.slice(0, 8)})`, online: false, stale: false,
+    x: p.pos ? Math.floor(p.pos[0]) : null, y: p.pos ? Math.floor(p.pos[1]) : null, z: p.pos ? Math.floor(p.pos[2]) : null,
+    atMs: null, lastSeen: p.lastSeen, lastSeenSource: p.lastSeenSource, dim: p.dim,
+  }));
+  return [...on.sort((a, b) => a.name.localeCompare(b.name)), ...off];
+}
+
+/** Marks that can be drawn in this dimension (known position, same dimension). */
+export const marksIn = (marks: PlayerMark[], dim: keyof typeof DIM_ID) => marks.filter((m) => m.x !== null && m.z !== null && m.dim === DIM_ID[dim]);
+
+/** "2 min ago", "3 h ago", "5 days ago" from milliseconds. */
+export function ago(ms: number) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 60) return `${s} s ago`;
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400 * 2) return `${Math.round(s / 3600)} h ago`;
+  return `${Math.round(s / 86400)} days ago`;
+}
+
 // ---------- pins (stored on this PC only) -------------------------------------------------------
 
 export interface Pin { id: string; name: string; x: number; z: number }

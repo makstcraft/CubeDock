@@ -2,9 +2,9 @@
 // Pan with drag or arrow keys, zoom with the wheel, buttons or + and -. Right-click (or Shift+F10 /
 // the Menu key) for pins, coordinates and details. Pins stay on this PC.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Copy, Crosshair, Info, MapPin, Minus, Pencil, Plus, Trash2 } from "lucide-react";
-import { apiMap, errText, fmtBytes, type MapDim, type MapRegions, type TileStats } from "../api";
-import { cleanPinName, loadPins, parseCoords, REGION, savePins, scaleOf, toScreen, toWorld, visibleRegions, zoomAt, ZOOMS, type Pin, type View } from "../mapView";
+import { Copy, Crosshair, Info, MapPin, Minus, Pencil, Plus, Trash2, User, X } from "lucide-react";
+import { apiMap, errText, fmtBytes, fmtDate, type MapDim, type MapPlayers, type MapRegions, type TileStats } from "../api";
+import { ago, cleanPinName, loadPins, marksIn, parseCoords, playerMarks, REGION, savePins, scaleOf, toScreen, toWorld, visibleRegions, zoomAt, ZOOMS, type Pin, type PlayerMark, type View } from "../mapView";
 import { useApp } from "../state";
 import { Modal, Note, Seg } from "../components/ui";
 import { openMenu, type MenuItem } from "../components/ContextMenu";
@@ -29,18 +29,25 @@ export function MapLive({ s }: { s: Server }) {
   const [pins, setPins] = useState<Pin[]>([]);
   const [pinEdit, setPinEdit] = useState<{ pin?: Pin; x: number; z: number; name: string } | null>(null);
   const [about, setAbout] = useState(false);
+  const [people, setPeople] = useState<MapPlayers | null>(null);
+  const [peopleErr, setPeopleErr] = useState("");
+  const [sel, setSel] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const [announce, setAnnounce] = useState("");
   const boxRef = useRef<HTMLDivElement>(null);
   const goRef = useRef<HTMLInputElement>(null);
   const drag = useRef<{ x: number; y: number; v: View; moved: boolean } | null>(null);
   const urls = useRef<string[]>([]);
 
+  const pending = useRef<{ x: number; z: number } | null>(null);
   const load = useCallback(() => {
     setInfo(null); setErr("");
     apiMap.regions(s.id, dim).then((r) => {
       setInfo(r);
       setPins(loadPins(s.id, r.world, dim));
-      // Start over the saved terrain nearest to 0, 0.
+      // Centre on a player picked in another dimension, else over the terrain nearest to 0, 0.
+      const p = pending.current; pending.current = null;
+      if (p) { setView((v) => ({ ...v, cx: p.x + 0.5, cz: p.z + 0.5 })); return; }
       const near = [...r.regions].sort((a, b) => Math.hypot(a.x + 0.5, a.z + 0.5) - Math.hypot(b.x + 0.5, b.z + 0.5))[0];
       setView((v) => ({ ...v, cx: near ? (near.x === 0 || near.x === -1 ? 0 : near.x * REGION + REGION / 2) : 0, cz: near ? (near.z === 0 || near.z === -1 ? 0 : near.z * REGION + REGION / 2) : 0 }));
     }).catch((e) => setErr(errText(e)));
@@ -48,6 +55,22 @@ export function MapLive({ s }: { s: Server }) {
   const gen = useRef(0);
   useEffect(() => { gen.current++; inflight.current = 0; setTiles({}); load(); }, [load]);
   useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
+
+  // Players: read once, and every 4 s while the server runs (each call also asks the server
+  // where online players are; the answer shows on the next call).
+  const running = s.status === "running";
+  useEffect(() => {
+    let stop = false;
+    const get = () => apiMap.players(s.id).then((p) => { if (!stop) { setPeople(p); setPeopleErr(""); setNow(Date.now()); } })
+      .catch((e) => { if (!stop) setPeopleErr(errText(e)); });
+    get();
+    if (!running) return () => { stop = true; };
+    const t = setInterval(get, 4000);
+    return () => { stop = true; clearInterval(t); };
+  }, [s.id, running]);
+  const marks = useMemo(() => (people ? playerMarks(people.online, people.offline, now) : []), [people, now]);
+  const here = useMemo(() => marksIn(marks, dim), [marks, dim]);
+  const selected = marks.find((m) => m.key === sel) ?? null;
 
   // Viewport size.
   useEffect(() => {
@@ -107,6 +130,16 @@ export function MapLive({ s }: { s: Server }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drawing]);
 
+  // ---- players
+  const dimOfId = (id: string | null): MapDim | null => id === "minecraft:overworld" ? "overworld" : id === "minecraft:the_nether" ? "nether" : id === "minecraft:the_end" ? "end" : null;
+  const showPlayer = (m: PlayerMark) => {
+    setSel(m.key);
+    if (m.x === null || m.z === null) { setAnnounce(`${m.name}: position not known yet`); return; }
+    const d = dimOfId(m.dim);
+    if (d && d !== dim) { pending.current = { x: m.x, z: m.z }; setDim(d); setAnnounce(`${m.name} is in ${DIM_LABEL[d]}. Showing ${DIM_LABEL[d]}.`); return; }
+    goTo(m.x, m.z, m.name);
+  };
+
   // ---- pins
   const storePins = (next: Pin[], said: string) => {
     if (!info) return;
@@ -139,6 +172,11 @@ export function MapLive({ s }: { s: Server }) {
       { label: "Copy coordinates", icon: <Copy size={14} />, hint: `${at.x}, ${at.z}`, onSelect: () => copy(`${at.x}, ${at.z}`) },
       { label: "Go to coordinates…", onSelect: () => setTimeout(() => goRef.current?.focus(), 0) },
     );
+    if (marks.length) {
+      items.push({ sep: true });
+      marks.slice(0, 8).forEach((m) => items.push({ label: `${m.online ? "● " : "○ "}${m.name}`, icon: <User size={14} />,
+        hint: m.online ? "online" : m.lastSeen ? `seen ${ago(Date.now() - m.lastSeen * 1000)}` : "offline", onSelect: () => showPlayer(m) }));
+    }
     if (pins.length) {
       items.push({ sep: true });
       pins.slice(0, 8).forEach((p) => items.push({ label: `Go to “${p.name}”`, icon: <MapPin size={14} />, hint: `${p.x}, ${p.z}`, onSelect: () => goTo(p.x, p.z, p.name) }));
@@ -196,6 +234,11 @@ export function MapLive({ s }: { s: Server }) {
     {sum.unsupported > 0 && <p>◆ {sum.unsupported} chunk{sum.unsupported === 1 ? " uses" : "s use"} a compression CubeDock can’t read yet, so {sum.unsupported === 1 ? "it’s" : "they’re"} left blank.</p>}
     {errors.length > 0 && <p className="tone-bad">▲ {errors.length} area{errors.length === 1 ? "" : "s"} couldn’t be drawn: {errors[0].error}</p>}
     {unknownTop.length > 0 && <p>■ Shown in grey because CubeDock doesn’t know their colour: <span className="mono">{unknownTop.map(([n]) => n).join(", ")}</span>.</p>}
+    {people && <p>Players: {people.online.length} online{people.running ? "" : " (server stopped)"}, {people.offline.length} with a saved position. {here.length ? `On this map: ${here.map((m) => `${m.name} ${m.online ? "online" : "offline"} at X ${m.x}, Z ${m.z}`).join("; ")}.` : "None in this dimension."}</p>}
+    {people && people.notPollable.length > 0 && <p>◆ CubeDock can’t ask where these players are: {people.notPollable.join(", ")}.</p>}
+    {people && people.unreadableFiles > 0 && <p>◆ {people.unreadableFiles} player file{people.unreadableFiles === 1 ? "" : "s"} couldn’t be read.</p>}
+    {peopleErr && <p className="tone-bad">▲ Couldn’t read players: {peopleErr}</p>}
+    {people && people.online.length > 0 && <p className="muted">Online positions come from the running server, asked every few seconds. Offline positions are where each player was when the server last saved their file.</p>}
     {pins.length > 0 && <p>{pins.length} pin{pins.length === 1 ? "" : "s"}: {pins.map((p) => `${p.name} (X ${p.x}, Z ${p.z})`).join("; ")}.</p>}
   </>;
 
@@ -242,13 +285,21 @@ export function MapLive({ s }: { s: Server }) {
         })}
         {pins.map((p) => { const { sx, sy } = toScreen(view, size.w, size.h, p.x + 0.5, p.z + 0.5); return sx < -40 || sy < -40 || sx > size.w + 40 || sy > size.h + 40 ? null :
           <span key={p.id} className="map-pin" style={{ left: sx, top: sy }} aria-hidden><MapPin size={18} /><span className="map-pin-l">{p.name}</span></span>; })}
+        {here.map((m) => { const { sx, sy } = toScreen(view, size.w, size.h, m.x! + 0.5, m.z! + 0.5); return sx < -40 || sy < -40 || sx > size.w + 40 || sy > size.h + 40 ? null :
+          <button key={m.key} className={`map-player${m.online ? " on" : ""}${m.stale ? " stale" : ""}${sel === m.key ? " sel" : ""}`} style={{ left: sx, top: sy }}
+            aria-label={`${m.name}, ${m.online ? (m.stale ? "online, position may be out of date" : "online") : "offline, saved position"}`}
+            onPointerDown={(e) => e.stopPropagation()} onClick={() => setSel(m.key)}>
+            <span className="map-player-dot" aria-hidden>{m.online ? "●" : "○"}</span><span className="map-player-l">{m.name}</span>
+          </button>; })}
+        {selected && <PlayerCard m={selected} now={now} onClose={() => { setSel(null); boxRef.current?.focus(); }} onGo={() => showPlayer(selected)} dimLabel={(d) => { const k = dimOfId(d); return k ? DIM_LABEL[k] : d ?? "Not known"; }} />}
         <span className="map-cross" aria-hidden />
       </div>
       <div className="spread small" style={{ flexWrap: "wrap", gap: 8 }}>
         <span className="mono">{hover ? `X ${hover.x}, Z ${hover.z}` : `Centre X ${Math.floor(view.cx)}, Z ${Math.floor(view.cz)}`}</span>
         <span className="muted row" style={{ gap: 8 }}>
-          {drawing ? <span role="status">Drawing… {done.length} of {wanted.length || info.regions.length}</span> : <span>Right-click for pins and coordinates</span>}
-          {(gaps > 0 || errors.length > 0 || unknownTop.length > 0) && <span className="tone-warn">◆ Some parts not drawn</span>}
+          {people && <span>{people.online.length} online · {people.offline.length} offline</span>}
+          {drawing ? <span role="status">Drawing… {done.length} of {wanted.length || info.regions.length}</span> : <span>Right-click for players, pins and coordinates</span>}
+          {(gaps > 0 || errors.length > 0) && <span className="tone-warn">◆ Some parts not drawn</span>}
           <button className="linkbtn" onClick={() => setAbout(true)}>About this map</button>
         </span>
       </div>
@@ -268,6 +319,23 @@ export function MapLive({ s }: { s: Server }) {
         <div className="small stack">{summary}
           <p className="muted">The map shows the world as last saved. Minecraft saves every few minutes, so very recent changes may not be on it yet. Colours are CubeDock’s own, not the game’s textures.</p></div>
       </Modal>}
+    </div>
+  );
+}
+
+/** Details of one player, shown on the map. Read-only for now. */
+function PlayerCard({ m, now, onClose, onGo, dimLabel }: { m: PlayerMark; now: number; onClose: () => void; onGo: () => void; dimLabel: (d: string | null) => string }) {
+  return (
+    <div className="map-card" role="dialog" aria-label={`${m.name} details`} onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}>
+      <div className="spread"><strong>{m.name}</strong><button className="btn ghost sm icon" aria-label="Close details" onClick={onClose} autoFocus><X size={13} /></button></div>
+      <dl className="map-card-dl small">
+        <dt>Status</dt><dd>{m.online ? <span className="tone-ok">● Online</span> : <span className="tone-idle">○ Offline</span>}</dd>
+        <dt>Position</dt><dd className="mono">{m.x === null ? "Not known yet" : `X ${m.x}, Y ${m.y}, Z ${m.z}`}</dd>
+        <dt>Dimension</dt><dd>{dimLabel(m.dim)}</dd>
+        {m.online ? <><dt>Reported</dt><dd>{m.atMs ? ago(now - m.atMs) : "Waiting for the server"}{m.stale && m.atMs ? <span className="tone-warn"> ◆ may be out of date</span> : null}</dd></>
+          : <><dt>Last seen</dt><dd>{m.lastSeen ? <>{fmtDate(m.lastSeen)} <span className="muted">({m.lastSeenSource === "app" ? "CubeDock saw them leave" : "when the server last saved their file"})</span></> : "Not known"}</dd></>}
+      </dl>
+      {m.x !== null && <button className="btn sm" onClick={onGo}><Crosshair size={13} />Centre on {m.name}</button>}
     </div>
   );
 }

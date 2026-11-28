@@ -18,7 +18,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 /// Bump when the colour table or drawing changes, so old tiles are redrawn.
-pub const RENDER_VERSION: u32 = 3;
+pub const RENDER_VERSION: u32 = 4;
 pub const NETHER_SLICE_Y: i32 = 100;
 
 // ---------- colours -----------------------------------------------------------------------------
@@ -83,6 +83,7 @@ const EXACT: &[(&str, Rgb)] = &[
     ("muddy_mangrove_roots", [70, 59, 44]), ("bamboo", [93, 144, 19]), ("sweet_berry_bush", [72, 110, 40]),
     ("grass", [92, 142, 54]), ("bush", [82, 128, 48]), ("firefly_bush", [86, 118, 52]), ("brown_mushroom", [153, 116, 92]),
     ("red_mushroom", [210, 50, 46]), ("glow_lichen", [112, 131, 121]), ("bell", [236, 196, 70]), ("leaf_litter", [150, 112, 60]),
+    ("dead_bush", [148, 116, 66]), ("short_dry_grass", [196, 170, 104]), ("tall_dry_grass", [190, 162, 98]),
 ];
 
 fn find(table: &[(&str, Rgb)], key: &str) -> Option<Rgb> { table.iter().find(|(k, _)| *k == key).map(|(_, c)| *c) }
@@ -416,6 +417,88 @@ pub async fn map_tile(st: St<'_>, id: String, dim: String, x: i32, z: i32) -> Re
     Ok(MapTile { x, z, png_base64: base64::engine::general_purpose::STANDARD.encode(png), from_cache, meta })
 }
 
+// ---------- players on the map ------------------------------------------------------------------
+
+/// Player files of a world: 26.x keeps them in `players/data`, older versions in `playerdata`.
+pub fn player_dirs(server: &Path, level: &str) -> Vec<PathBuf> {
+    let w = server.join(level);
+    [w.join("players").join("data"), w.join("playerdata")].into_iter().filter(|p| p.is_dir()).collect()
+}
+
+pub fn dim_of(id: &str) -> Option<Dim> {
+    match id { "minecraft:overworld" => Some(Dim::Overworld), "minecraft:the_nether" => Some(Dim::Nether), "minecraft:the_end" => Some(Dim::End), _ => None }
+}
+
+#[derive(Serialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct OfflinePlayer {
+    pub uuid: String,
+    pub name: Option<String>,
+    pub pos: Option<[f64; 3]>,
+    pub dim: Option<String>,
+    /// Seconds since 1970. From CubeDock's own join/leave record when it saw them leave,
+    /// otherwise when the server last saved their file ("file").
+    pub last_seen: Option<u64>,
+    pub last_seen_source: &'static str,
+}
+
+/// Saved positions of everyone with a player file. Read-only; unreadable files are counted.
+pub fn offline_players(server: &Path, level: &str) -> (Vec<OfflinePlayer>, u32) {
+    let names = crate::stats::usercache(server);
+    let tracked = crate::stats::load(server);
+    let (mut out, mut bad) = (Vec::new(), 0u32);
+    for d in player_dirs(server, level) {
+        let Ok(rd) = std::fs::read_dir(&d) else { continue };
+        for e in rd.flatten().take(2000) {
+            let f = e.file_name().to_string_lossy().to_lowercase();
+            let Some(uuid) = f.strip_suffix(".dat") else { continue };
+            if uuid.len() != 36 || out.iter().any(|p: &OfflinePlayer| p.uuid == uuid) { continue; }
+            let Ok(m) = e.metadata() else { continue };
+            if !m.is_file() || m.len() > 4_000_000 { bad += 1; continue; }
+            let Ok(p) = crate::worldread::read_player(&e.path()) else { bad += 1; continue };
+            let name = names.iter().find(|(u, _)| u == uuid).map(|x| x.1.clone());
+            let app = name.as_ref().and_then(|n| tracked.players.iter().find(|t| t.name.eq_ignore_ascii_case(n))).map(|t| t.last_seen);
+            let file = m.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs());
+            let (last_seen, last_seen_source) = match app { Some(t) => (Some(t), "app"), None => (file, "file") };
+            out.push(OfflinePlayer { uuid: uuid.to_string(), name, pos: p.pos, dim: p.dimension, last_seen, last_seen_source });
+        }
+    }
+    out.sort_by_key(|p| std::cmp::Reverse(p.last_seen));
+    (out, bad)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MapPlayers {
+    pub running: bool,
+    /// Online players with their last reported position (may be missing until the server answers).
+    pub online: Vec<crate::process::LivePos>,
+    /// Online players CubeDock can't ask about (Bedrock names).
+    pub not_pollable: Vec<String>,
+    pub offline: Vec<OfflinePlayer>,
+    pub unreadable_files: u32,
+}
+
+/// Players for the map. While the server runs, also asks it (at most every 3 s) where online
+/// players are; the answers arrive a moment later and show on the next call.
+#[tauri::command]
+pub async fn map_players(st: St<'_>, id: String) -> Result<MapPlayers> {
+    let st = st.inner().clone();
+    let (dir, i) = st.instance(&id)?;
+    if i.software == "Velocity" { return Err(AppError::Invalid("Velocity is a proxy and has no world.".into())); }
+    let level = crate::commands4::level_name(&dir);
+    if !crate::worlds::valid_name(&level) { return Err(AppError::Invalid("The world folder name in server.properties isn't one CubeDock can read safely.".into())); }
+    let snap = st.procs.snapshot(&id).await;
+    let running = matches!(snap.status, crate::process::Status::Running);
+    if running { st.procs.poll_positions(&id).await; }
+    let online = st.procs.live_positions(&id).await;
+    let not_pollable = snap.players.iter().filter(|n| !crate::process::pollable_name(n)).cloned().collect();
+    let on: Vec<String> = online.iter().map(|p| p.name.to_lowercase()).collect();
+    let (mut offline, unreadable_files) = tokio::task::spawn_blocking(move || offline_players(&dir, &level)).await.map_err(|e| AppError::Other(e.to_string()))?;
+    offline.retain(|p| !p.name.as_ref().is_some_and(|n| on.contains(&n.to_lowercase())));
+    Ok(MapPlayers { running, online, not_pollable, offline, unreadable_files })
+}
+
 /// Delete this server's map pictures (never the world). They are drawn again when viewed.
 #[tauri::command]
 pub async fn map_clear_cache(st: St<'_>, id: String) -> Result<u64> {
@@ -454,6 +537,43 @@ mod tests {
         assert_eq!(colour("minecraft:polished_granite"), colour("minecraft:granite"));
         assert_eq!(colour("minecraft:polished_andesite_stairs"), colour("minecraft:andesite"));
         assert!(invisible("air") && invisible("blue_stained_glass") && !invisible("stone"));
+    }
+
+    #[test]
+    fn offline_players_from_both_layouts() {
+        use fastnbt::Value;
+        use std::io::Write;
+        let tmp = tempfile::tempdir().unwrap();
+        let s = tmp.path();
+        let file = |x: f64, dim: &str| {
+            let mut root = HashMap::new();
+            root.insert("Pos".to_string(), Value::List(vec![Value::Double(x), Value::Double(70.0), Value::Double(-5.0)]));
+            root.insert("Dimension".to_string(), Value::String(dim.into()));
+            let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+            gz.write_all(&fastnbt::to_bytes(&Value::Compound(root)).unwrap()).unwrap();
+            gz.finish().unwrap()
+        };
+        let a = "11111111-1111-1111-1111-111111111111";
+        let b = "22222222-2222-2222-2222-222222222222";
+        std::fs::create_dir_all(s.join("world/players/data")).unwrap();
+        std::fs::create_dir_all(s.join("world/playerdata")).unwrap();
+        std::fs::write(s.join(format!("world/players/data/{a}.dat")), file(10.0, "minecraft:the_nether")).unwrap();
+        std::fs::write(s.join(format!("world/playerdata/{b}.dat")), file(20.0, "minecraft:overworld")).unwrap();
+        std::fs::write(s.join("world/playerdata/not-a-uuid.dat"), b"x").unwrap();
+        std::fs::write(s.join("world/playerdata/33333333-3333-3333-3333-333333333333.dat"), b"broken").unwrap();
+        std::fs::write(s.join("usercache.json"), format!(r#"[{{"uuid":"{a}","name":"Alex"}}]"#)).unwrap();
+        let mut store = crate::stats::Store::default();
+        store.join("Alex", 1000); store.leave("Alex", 2000);
+        crate::stats::save(s, &store);
+        let (p, bad) = offline_players(s, "world");
+        assert_eq!(bad, 1);
+        assert_eq!(p.len(), 2);
+        let alex = p.iter().find(|x| x.uuid == a).unwrap();
+        assert_eq!((alex.name.as_deref(), alex.last_seen, alex.last_seen_source), (Some("Alex"), Some(2000), "app"));
+        assert_eq!(alex.dim.as_deref(), Some("minecraft:the_nether"));
+        let other = p.iter().find(|x| x.uuid == b).unwrap();
+        assert_eq!((other.name.as_deref(), other.last_seen_source), (None, "file"));
+        assert_eq!(other.pos, Some([20.0, 70.0, -5.0]));
     }
 
     #[test]
