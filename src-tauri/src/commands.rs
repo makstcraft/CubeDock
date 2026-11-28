@@ -372,15 +372,20 @@ pub fn remove_runtime(st: St, id: String) -> Result<()> {
 }
 
 #[tauri::command]
-pub fn find_leftovers(st: St) -> Vec<Leftover> {
+pub async fn find_leftovers(st: St<'_>) -> Result<Vec<Leftover>> {
     let refs = st.data.lock().unwrap().servers.clone();
-    refs.iter().filter_map(|r| crate::process::check_leftover(&r.id, std::path::Path::new(&r.dir))).collect()
+    // Servers this app session started are not leftovers, even if the window was reloaded.
+    let ours = st.procs.any_active().await;
+    Ok(refs.iter().filter(|r| !ours.contains(&r.id)).filter_map(|r| crate::process::check_leftover(&r.id, std::path::Path::new(&r.dir))).collect())
 }
 
 /// End a leftover server process from an earlier session. The app has no console connection
 /// to it, so it can't be asked to save first; the UI warns about that before calling this.
 #[tauri::command]
-pub fn end_leftover(st: St, server_id: String) -> Result<()> {
+pub async fn end_leftover(st: St<'_>, server_id: String) -> Result<()> {
+    if st.procs.any_active().await.contains(&server_id) {
+        return Err(AppError::Busy("CubeDock is running this server. Use Stop instead, so the world is saved.".into()));
+    }
     let dir = st.server_dir(&server_id)?;
     let l = crate::process::check_leftover(&server_id, &dir).ok_or_else(|| AppError::NotFound("That process has already ended.".into()))?;
     if !crate::platform::kill_pid(l.pid) {
