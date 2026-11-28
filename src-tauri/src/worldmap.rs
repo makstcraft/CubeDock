@@ -18,7 +18,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 /// Bump when the colour table or drawing changes, so old tiles are redrawn.
-pub const RENDER_VERSION: u32 = 1;
+pub const RENDER_VERSION: u32 = 3;
 pub const NETHER_SLICE_Y: i32 = 100;
 
 // ---------- colours -----------------------------------------------------------------------------
@@ -82,7 +82,7 @@ const EXACT: &[(&str, Rgb)] = &[
     ("pale_moss_block", [107, 112, 104]), ("pale_moss_carpet", [107, 112, 104]), ("mangrove_roots", [74, 59, 38]),
     ("muddy_mangrove_roots", [70, 59, 44]), ("bamboo", [93, 144, 19]), ("sweet_berry_bush", [72, 110, 40]),
     ("grass", [92, 142, 54]), ("bush", [82, 128, 48]), ("firefly_bush", [86, 118, 52]), ("brown_mushroom", [153, 116, 92]),
-    ("red_mushroom", [210, 50, 46]), ("glow_lichen", [112, 131, 121]), ("bell", [236, 196, 70]),
+    ("red_mushroom", [210, 50, 46]), ("glow_lichen", [112, 131, 121]), ("bell", [236, 196, 70]), ("leaf_litter", [150, 112, 60]),
 ];
 
 fn find(table: &[(&str, Rgb)], key: &str) -> Option<Rgb> { table.iter().find(|(k, _)| *k == key).map(|(_, c)| *c) }
@@ -113,6 +113,10 @@ pub fn colour(name: &str) -> Option<Rgb> {
     // Slabs, stairs and walls of stone-like blocks take their base block's colour.
     for suf in ["_slab", "_stairs", "_wall", "s"] {
         if let Some(base) = n.strip_suffix(suf) { if let Some(c) = find(EXACT, base) { return Some(c); } }
+    }
+    // Worked versions of a block (polished granite, smooth sandstone, cut copper…) take its colour.
+    for pre in ["polished_", "smooth_", "chiseled_", "cut_", "cracked_", "infested_", "waxed_"] {
+        if let Some(base) = n.strip_prefix(pre) { if let Some(c) = colour(base) { return Some(c); } }
     }
     if n.contains("brick") || n.contains("stone") || n.contains("deepslate") || n.contains("tuff") { return Some([118, 118, 118]); }
     None
@@ -387,6 +391,8 @@ mod tests {
         assert_eq!(colour("minecraft:cobblestone_slab"), Some([118, 118, 118]));
         assert!(colour("minecraft:deepslate_diamond_ore").is_some());
         assert_eq!(colour("somemod:weird_block"), None);
+        assert_eq!(colour("minecraft:polished_granite"), colour("minecraft:granite"));
+        assert_eq!(colour("minecraft:polished_andesite_stairs"), colour("minecraft:andesite"));
         assert!(invisible("air") && invisible("blue_stained_glass") && !invisible("stone"));
     }
 

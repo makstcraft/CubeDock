@@ -1,0 +1,26 @@
+/* World map (Phase 3F). Uses the existing tokens only. */
+.map-view {
+  position: relative; overflow: hidden; height: clamp(320px, 58vh, 720px);
+  background: var(--sunk); border-radius: 8px; cursor: grab; touch-action: none; user-select: none;
+  /* Checks show where nothing is saved, without looking like terrain. */
+  background-image: linear-gradient(45deg, var(--hair) 25%, transparent 25%, transparent 75%, var(--hair) 75%),
+                    linear-gradient(45deg, var(--hair) 25%, transparent 25%, transparent 75%, var(--hair) 75%);
+  background-size: 24px 24px; background-position: 0 0, 12px 12px;
+}
+.map-view:active { cursor: grabbing; }
+.map-view:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.map-tile { position: absolute; display: block; pointer-events: none; }
+.map-tile.px { image-rendering: pixelated; }
+.map-tile.ghost { background: var(--raised); opacity: .5; }
+.map-tile.ghost.bad { background: transparent; outline: 1px dashed var(--bad); outline-offset: -1px; opacity: 1; }
+.map-cross { position: absolute; left: 50%; top: 50%; width: 15px; height: 15px; margin: -7px 0 0 -7px; pointer-events: none;
+  background: linear-gradient(var(--text), var(--text)) center / 1px 100% no-repeat, linear-gradient(var(--text), var(--text)) center / 100% 1px no-repeat;
+  filter: drop-shadow(0 0 1px var(--bg)) drop-shadow(0 0 1px var(--bg)); }
+.map-pin { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; pointer-events: none; color: var(--accent); filter: drop-shadow(0 0 1px var(--bg)); }
+.map-pin-l { font-size: 12px; line-height: 1.2; padding: 1px 4px; border-radius: 3px; background: var(--card); color: var(--text); white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+.map-zoom { min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
+.map-tools { gap: 16px; }
+.map-go { gap: 6px; flex-wrap: wrap; }
+.map-pins { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.map-pins li { gap: 8px; min-height: 36px; }
+@media (max-width: 700px) { .map-view { height: 60vh; } }

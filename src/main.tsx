@@ -8,6 +8,7 @@ import "./psych.css";
 import "./interact.css";
 import "./anim.css";
 import "./console.css";
+import "./map.css";
 import App from "./App";
 import { AppProvider } from "./state";
 

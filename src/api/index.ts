@@ -187,6 +187,17 @@ export const api4 = {
   worldImport: (id: string, source: string, name: string) => invoke<string>("world_import", { id, source, name }),
   worldExport: (id: string, world: string, dest: string) => invoke<string>("world_export", { id, world, dest }),
 };
+export type MapDim = "overworld" | "nether" | "end";
+export interface MapRegion { x: number; z: number; bytes: number; cached: boolean }
+export interface MapRegions { world: string; dim: MapDim; hasTerrain: boolean; regions: MapRegion[]; cacheBytes: number; netherSliceY: number }
+export interface TileStats { chunks: number; missing: number; unreadable: number; tooOld: number; unsupported: number; unknownBlocks: [string, number][] }
+export interface MapTile { x: number; z: number; pngBase64: string; fromCache: boolean; meta: { version: number; renderedAt: number; stats: TileStats } }
+/** World map (Phase 3F). Read-only: drawing never changes the world. */
+export const apiMap = {
+  regions: (id: string, dim: MapDim) => invoke<MapRegions>("map_regions", { id, dim }),
+  tile: (id: string, dim: MapDim, x: number, z: number) => invoke<MapTile>("map_tile", { id, dim, x, z }),
+  clearCache: (id: string) => invoke<number>("map_clear_cache", { id }),
+};
 export const on = {
   consoleCleared: (f: (id: string) => void) => listen<string>("server://console-cleared", (e) => f(e.payload)),
   status: (f: (s: Snapshot) => void): Promise<UnlistenFn> => listen<Snapshot>("server://status", (e) => f(e.payload)),

@@ -13,6 +13,7 @@ import { BedrockTab, ConnectTab } from "./Connect";
 import { LiveBackups, LiveConfig, LiveFiles, LivePlayers, LostEdits } from "./ServerLive";
 import { LiveMods } from "./ModsLive";
 import { WorldsLive } from "./WorldsLive";
+import { MapLive } from "./MapLive";
 import { DropZone, Stepper } from "../components/widgets";
 import { Console, CrashReportModal } from "../components/Console";
 import { AutoSleep } from "../components/AutoSleep";
@@ -32,7 +33,7 @@ export function useNarrow(px: number) {
 const tabs: { id: ServerTab; label: string }[] = [
   { id: "overview", label: "Overview" }, { id: "connect", label: "Connect" }, { id: "bedrock", label: "Bedrock players" },
   { id: "mods", label: "Plugins & mods" }, { id: "players", label: "Players" }, { id: "config", label: "Server settings" },
-  { id: "files", label: "Files" }, { id: "worlds", label: "Worlds" }, { id: "backups", label: "Backups" }, { id: "performance", label: "Performance" },
+  { id: "files", label: "Files" }, { id: "worlds", label: "Worlds" }, { id: "map", label: "Map" }, { id: "backups", label: "Backups" }, { id: "performance", label: "Performance" },
 ];
 
 export function ServerScreen({ id, tab }: { id: string; tab: ServerTab }) {
@@ -108,6 +109,7 @@ export function ServerScreen({ id, tab }: { id: string; tab: ServerTab }) {
         {tab === "config" && (DEMO ? <Config /> : <LiveConfig s={s} />)}
         {tab === "files" && (DEMO ? <Files /> : <LiveFiles s={s} />)}
         {tab === "worlds" && !DEMO && <WorldsLive s={s} />}
+        {tab === "map" && (DEMO ? <Note tone="info" title="Map needs the desktop app">The map is drawn from real world files, so the browser preview has nothing to show.</Note> : s.software === "Velocity" ? <Note tone="info" title="No map on a proxy">Velocity passes players on to other servers and has no world of its own.</Note> : <MapLive s={s} />)}
         {tab === "backups" && (DEMO ? <Backups /> : <LiveBackups s={s} />)}
         {tab === "performance" && (DEMO ? <Performance s={s} /> : <Later what="Performance tuning" phase="Phase 3E (one-click optimisation)"><p className="muted" style={{ maxWidth: 520 }}>Live TPS, tick time, memory and CPU are on Overview. Nothing on this server has been changed for performance.</p></Later>)}
         </>}
@@ -432,7 +434,7 @@ function Performance({ s }: { s: Server }) {
 const laterPhase: Record<ServerTab, string> = {
   overview: "", connect: "the connecting-players update", bedrock: "the connecting-players update",
   mods: "the plugins and mods update", players: "the server management update", config: "the server management update",
-  files: "the server management update", worlds: "the server tools update", backups: "the server management update", performance: "the performance update",
+  files: "the server management update", worlds: "the server tools update", map: "the world map update", backups: "the server management update", performance: "the performance update",
 };
 
 /** Overview with real numbers only. Values the software can't report show "Not available". */

@@ -30,7 +30,7 @@ export function CommandPalette() {
   }, []);
   useEffect(() => { if (open) { setQ(""); setActive(0); setTimeout(() => inputRef.current?.focus(), 0); } else opener.current?.focus?.(); }, [open]);
 
-  const tabs: [ServerTab, string][] = [["overview", "Overview"], ["connect", "Connect"], ["players", "Players"], ["mods", "Plugins & mods"], ["backups", "Backups"], ["config", "Server settings"], ["files", "Files"], ["worlds", "Worlds"]];
+  const tabs: [ServerTab, string][] = [["overview", "Overview"], ["connect", "Connect"], ["players", "Players"], ["mods", "Plugins & mods"], ["backups", "Backups"], ["config", "Server settings"], ["files", "Files"], ["worlds", "Worlds"], ["map", "Map"]];
   const cmds: Cmd[] = useMemo(() => [
     { id: "home", label: "All servers", group: "Go to", run: () => go({ name: "home" }) },
     { id: "new", label: "Create server", group: "Actions", keywords: "new wizard add", run: () => go({ name: "wizard" }) },
