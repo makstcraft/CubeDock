@@ -1,4 +1,5 @@
 pub mod appupdate;
+pub mod worldread;
 pub mod commands;
 pub mod commands2;
 pub mod commands3;
