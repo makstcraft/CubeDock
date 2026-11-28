@@ -20,6 +20,9 @@ pub enum AppError {
     Io(String),
     #[error("{0}")]
     Other(String),
+    /// The UI opens the EULA dialog on this kind instead of showing a toast.
+    #[error("{0}")]
+    EulaNeeded(String),
 }
 
 impl AppError {
@@ -33,6 +36,7 @@ impl AppError {
             AppError::Busy(_) => "busy",
             AppError::Io(_) => "io",
             AppError::Other(_) => "other",
+            AppError::EulaNeeded(_) => "eula_needed",
         }
     }
 }

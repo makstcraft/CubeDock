@@ -114,7 +114,7 @@ fn save_rollback(dir: &Path, r: &RollbackInfo) -> Result<()> { std::fs::create_d
 
 fn label_of(i: &Instance) -> Option<String> { i.build_label.clone().or(i.build.map(|b| format!("build {b}"))) }
 pub(crate) fn eula_ok(dir: &Path, i: &Instance) -> bool {
-    i.eula_accepted_at.is_some() && std::fs::read_to_string(dir.join("eula.txt")).is_ok_and(|t| t.lines().any(|l| l.trim().eq_ignore_ascii_case("eula=true")))
+    crate::eula::state(dir, i).accepted()
 }
 
 /// Move the installed software into `to` (a fresh folder). Returns what was moved.

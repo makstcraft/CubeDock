@@ -87,6 +87,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   settingsRef.current = settings;
 
   const toast = useCallback((msg: string, tone: "ok" | "bad" | "info" = "ok", undo?: () => void) => {
+    if (!msg) return; // a cancelled action (Silent error) has nothing to say
     const id = ++tid; setToasts((x) => [...x, { id, msg, tone, undo }]);
     setTimeout(() => setToasts((x) => x.filter((t) => t.id !== id)), undo ? 8000 : tone === "bad" ? 9000 : 5000);
   }, []);
