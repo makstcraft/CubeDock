@@ -3,8 +3,9 @@
 
   Run it yourself in PowerShell from the project folder:
       powershell -ExecutionPolicy Bypass -File scripts\release.ps1
-  It asks for the signing key password in this window (hidden). The password and key are only
-  put in this process's environment for the build and removed afterwards.
+  It reads the signing key password from cubedock-password.txt next to the key, or asks for it in
+  this window (hidden) if that file doesn't exist. The password and key are only put in this
+  process's environment for the build and removed afterwards. Nothing secret is printed.
 
   Output in release\v<version>\:
       CubeDock-Setup.exe       the installer people download
@@ -50,16 +51,24 @@ if (-not $SkipChecks) {
 node scripts/notices.mjs; if ($LASTEXITCODE) { Fail "third-party notices failed" }
 if (git status --porcelain THIRD-PARTY-NOTICES.md) { Fail "THIRD-PARTY-NOTICES.md changed. Commit it, then run this again." }
 
-# 4. Signed build. The password is typed here, never stored.
-$secure = Read-Host "Signing key password" -AsSecureString
-$bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+# 4. Signed build. The password comes from the local password file next to the key (never shown)
+#    or, if there is none, is typed here (hidden). It only lives in this process's environment.
+$pwFile = Join-Path (Split-Path -Parent $KeyPath) "cubedock-password.txt"
+$bstr = [IntPtr]::Zero
 try {
+  if (Test-Path $pwFile) {
+    Write-Host "Using the signing password from $pwFile (not shown)."
+    $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = (Get-Content $pwFile -Raw).Trim()
+  } else {
+    $secure = Read-Host "Signing key password" -AsSecureString
+    $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+    $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
+  }
   $env:TAURI_SIGNING_PRIVATE_KEY = Get-Content $KeyPath -Raw
-  $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
   npx tauri build
   if ($LASTEXITCODE) { Fail "tauri build failed" }
 } finally {
-  [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+  if ($bstr -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
   Remove-Item Env:TAURI_SIGNING_PRIVATE_KEY -ErrorAction SilentlyContinue
   Remove-Item Env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD -ErrorAction SilentlyContinue
 }
