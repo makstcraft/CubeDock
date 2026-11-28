@@ -97,6 +97,16 @@ export const api5 = {
   rollback: (id: string) => invoke<string>("update_rollback", { id }),
   forget: (id: string) => invoke<void>("update_forget_rollback", { id }),
 };
+export interface OptimiseItem { projectId: string; title: string; licence: string; does: string; optional: boolean; state: "add" | "installed" | "no-version" | "conflict" | "blocked"; note: string | null; versionNumber: string | null; size: number }
+export interface OptimiseApplied { appliedAt: string; mods: { projectId: string; title: string; fileName: string }[]; memory: { before: number; after: number } | null; props: { key: string; before: string | null; after: string }[]; check: string }
+export interface OptimisePlan { software: string; mcVersion: string; maxPlayers: number; totalMb: number; cpuThreads: number; running: boolean; eula: boolean; noModsReason: string | null;
+  items: OptimiseItem[]; memory: { currentMb: number; recommendedMb: number; capMb: number; change: boolean; reason: string };
+  gameplay: { key: string; label: string; current: string; suggested: string; effect: string }[]; hasProperties: boolean; applied: OptimiseApplied | null }
+export const apiOpt = {
+  plan: (id: string) => invoke<OptimisePlan>("optimise_plan", { id }),
+  apply: (id: string, choice: { mods: string[]; memory: boolean; gameplay: string[] }) => invoke<string>("optimise_apply", { id, choice }),
+  undo: (id: string) => invoke<{ kept: string[] }>("optimise_undo", { id }),
+};
 export interface Role { key: string; name: string; weight: number; nodes: string[]; preset: boolean }
 export interface RolesView { supported: boolean; reason: string | null; installed: boolean; running: boolean; loaded: boolean; roles: Role[]; applied: Role[]; members: [string, string][]; ops: string[];
   catalog: { name: string; node: string; desc: string; dangerous: boolean }[]; presets: Role[] }

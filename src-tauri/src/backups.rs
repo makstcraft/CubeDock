@@ -31,7 +31,7 @@ impl Default for BackupSettings {
     fn default() -> Self { Self { scheduled: true, every_hours: 6, keep: 10, before_update: true, before_mods: true, before_config: true, last_scheduled: None, keep_auto: 5, auto_cleanup_ok: false } }
 }
 
-pub const AUTO_REASONS: &[&str] = &["Before update", "Before mod change", "Before config edit", "Before restore", "Before world change", "Before pre-generation"];
+pub const AUTO_REASONS: &[&str] = &["Before update", "Before mod change", "Before config edit", "Before restore", "Before world change", "Before pre-generation", "Before optimisation"];
 
 /// A backup is "good" when its zip opens and lists at least one file.
 pub fn is_good(bdir: &Path, b: &Backup) -> bool {
@@ -66,7 +66,7 @@ pub struct Backup {
     pub size: u64,
 }
 
-pub const REASONS: &[&str] = &["Manual", "Scheduled", "Before update", "Before mod change", "Before config edit", "Before restore", "Before world change", "Before pre-generation"];
+pub const REASONS: &[&str] = &["Manual", "Scheduled", "Before update", "Before mod change", "Before config edit", "Before restore", "Before world change", "Before pre-generation", "Before optimisation"];
 
 /// Folders and files not worth backing up (downloaded again or rebuilt).
 pub fn excluded(rel: &str) -> bool {

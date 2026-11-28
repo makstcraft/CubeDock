@@ -113,7 +113,7 @@ pub fn load_rollback(dir: &Path) -> Option<RollbackInfo> { std::fs::read(rb_dir(
 fn save_rollback(dir: &Path, r: &RollbackInfo) -> Result<()> { std::fs::create_dir_all(rb_dir(dir))?; crate::fsx::atomic_write_json(&rb_dir(dir).join("info.json"), r) }
 
 fn label_of(i: &Instance) -> Option<String> { i.build_label.clone().or(i.build.map(|b| format!("build {b}"))) }
-fn eula_ok(dir: &Path, i: &Instance) -> bool {
+pub(crate) fn eula_ok(dir: &Path, i: &Instance) -> bool {
     i.eula_accepted_at.is_some() && std::fs::read_to_string(dir.join("eula.txt")).is_ok_and(|t| t.lines().any(|l| l.trim().eq_ignore_ascii_case("eula=true")))
 }
 
