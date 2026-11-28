@@ -1,6 +1,6 @@
 [package]
 name = "server-instance"
-version = "0.1.0"
+version = "0.1.1"
 description = "Create, run, share and fix Minecraft servers on this PC"
 authors = ["CubeDock"]
 license = "MIT"
