@@ -1,5 +1,6 @@
 pub mod appupdate;
 pub mod worldread;
+pub mod worldmap;
 pub mod commands;
 pub mod commands2;
 pub mod commands3;
@@ -165,7 +166,7 @@ pub fn run() {
             commands2::server_tick, commands2::memory_budget,
             commands2::import_inspect, commands2::import_start, commands2::set_memory, commands2::sleep_get, commands2::sleep_set,
             commands::template_check, commands3::mods_list, commands3::mods_search, commands3::mods_plan, commands3::mods_install,
-            commands3::mods_set_enabled, commands3::mods_remove, commands3::mods_updates, commands3::mods_update, commands3::mods_add_local, commands3::mod_icon, commands4::clone_preview, commands4::clone_server, commands4::worlds_list, commands4::world_switch, commands4::world_reset_preview, commands4::world_reset, commands4::world_import, commands4::world_export, commands4::storage_report, commands4::storage_clean, commands4::pregen_get, commands4::pregen_start, commands4::pregen_control, commands4::pregen_clear, commands3::motd_info, commands3::motd_set_mini, updater::update_plan, updater::update_preview, updater::update_run, updater::update_rollback, updater::update_forget_rollback, commands5::roles_get, commands5::roles_save, commands5::roles_apply, commands5::role_assign, commands5::roles_check, commands5::notify_get, commands5::notify_set, commands5::notify_webhook_save, commands5::notify_webhook_clear, commands5::notify_test, commands5::stats_get, commands5::stats_delete, commands5::companion_install, commands5::companion_set_others, optimise::optimise_plan, optimise::optimise_apply, optimise::optimise_undo, eula::eula_status, eula::eula_accept, javafix::java_repair,
+            commands3::mods_set_enabled, commands3::mods_remove, commands3::mods_updates, commands3::mods_update, commands3::mods_add_local, commands3::mod_icon, commands4::clone_preview, commands4::clone_server, commands4::worlds_list, commands4::world_switch, commands4::world_reset_preview, commands4::world_reset, commands4::world_import, commands4::world_export, commands4::storage_report, commands4::storage_clean, commands4::pregen_get, commands4::pregen_start, commands4::pregen_control, commands4::pregen_clear, commands3::motd_info, commands3::motd_set_mini, updater::update_plan, updater::update_preview, updater::update_run, updater::update_rollback, updater::update_forget_rollback, commands5::roles_get, commands5::roles_save, commands5::roles_apply, commands5::role_assign, commands5::roles_check, commands5::notify_get, commands5::notify_set, commands5::notify_webhook_save, commands5::notify_webhook_clear, commands5::notify_test, commands5::stats_get, commands5::stats_delete, commands5::companion_install, commands5::companion_set_others, optimise::optimise_plan, optimise::optimise_apply, optimise::optimise_undo, eula::eula_status, eula::eula_accept, javafix::java_repair, worldmap::map_regions, worldmap::map_tile, worldmap::map_clear_cache,
         ])
         .build(tauri::generate_context!())
         .expect("error while building CubeDock")
