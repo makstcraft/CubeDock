@@ -17,6 +17,7 @@
 - **Plugins and mods** from Modrinth, checked before they install, with an automatic backup first.
 - **Backups and worlds.** Scheduled backups, one-click restore, several worlds per server, and world pre-generation.
 - **Safe updates** of your server software, with a backup and an Undo.
+- **Optimise server.** Adds well-known server-side performance mods (Fabric, Quilt, Forge, NeoForge) and suggests memory for your player limit and PC. Friends don't need to install anything. Settings that change gameplay stay off unless you tick them. Backup first, and Undo removes only what it added.
 - **Never lose progress by accident.** Servers are saved and stopped properly when you quit, sign out of Windows or update CubeDock.
 
 **Playing with friends:** right now CubeDock gives you the address for players on this PC. It can't yet set up joining for friends on other computers or over the internet (port forwarding, a domain or a tunnel). That is planned.
