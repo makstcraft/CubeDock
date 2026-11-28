@@ -41,15 +41,16 @@ pub struct Entry {
 pub const FERRITECORE: Entry = Entry { id: "uXXizFIs", title: "FerriteCore", licence: "MIT", does: "Stores the same game data in less memory.", optional: false };
 pub const LITHIUM: Entry = Entry { id: "gvQqBUqZ", title: "Lithium", licence: "LGPL-3.0", does: "Faster game code for physics, mob AI and block ticking. Its stated goal is to keep every vanilla mechanic exactly the same.", optional: false };
 pub const KRYPTON: Entry = Entry { id: "fQEb0iXm", title: "Krypton", licence: "LGPL-3.0", does: "Faster networking code. It doesn't touch the game itself.", optional: false };
-pub const MODERNFIX: Entry = Entry { id: "nmDcB62a", title: "ModernFix", licence: "LGPL-3.0", does: "Faster start-up and less memory, with its default settings.", optional: false };
+// ModernFix was removed 2026-11-28 (owner): it also changes bug behaviour, so it isn't a pure
+// performance mod. Records that already list it are still undone from the record itself.
 pub const SPARK: Entry = Entry { id: "l6YH9Als", title: "spark", licence: "GPL-3.0", does: "Measures what slows the server down (/spark profiler, /spark tps). It doesn't change anything itself.", optional: true };
 
 /// The allowlist per software. Each mod is still checked live for this exact Minecraft version.
 pub fn allowlist(software: &str) -> &'static [Entry] {
     match software {
-        "Fabric" | "Quilt" => &[FERRITECORE, LITHIUM, KRYPTON, MODERNFIX, SPARK],
-        "NeoForge" => &[FERRITECORE, LITHIUM, MODERNFIX, SPARK],
-        "Forge" => &[FERRITECORE, MODERNFIX, SPARK],
+        "Fabric" | "Quilt" => &[FERRITECORE, LITHIUM, KRYPTON, SPARK],
+        "NeoForge" => &[FERRITECORE, LITHIUM, SPARK],
+        "Forge" => &[FERRITECORE, SPARK],
         _ => &[],
     }
 }
@@ -449,10 +450,29 @@ mod tests {
             assert!(allowlist(s).is_empty(), "{s}");
             assert!(no_mods_reason(s).is_some());
         }
-        assert_eq!(allowlist("Forge").iter().map(|e| e.title).collect::<Vec<_>>(), ["FerriteCore", "ModernFix", "spark"]);
+        assert_eq!(allowlist("Forge").iter().map(|e| e.title).collect::<Vec<_>>(), ["FerriteCore", "spark"]);
+        for s in ["Fabric", "Quilt", "Forge", "NeoForge"] {
+            assert!(allowlist(s).iter().all(|e| e.id != "nmDcB62a"), "ModernFix removed: {s}");
+            assert!(!on_allowlist(s, "nmDcB62a"));
+        }
         assert!(allowlist("Fabric").contains(&KRYPTON));
         assert!(!allowlist("NeoForge").contains(&KRYPTON));
         assert!(allowlist("Fabric").iter().filter(|e| e.optional).all(|e| e.id == SPARK.id));
+    }
+
+    #[test]
+    fn undo_still_removes_a_mod_no_longer_on_the_list() {
+        // A record from before ModernFix left the list must still undo cleanly.
+        let t = tempfile::tempdir().unwrap();
+        let dir = t.path();
+        std::fs::create_dir_all(dir.join("mods")).unwrap();
+        std::fs::write(dir.join("mods/modernfix-fabric.jar"), b"mf").unwrap();
+        let sha = modrinth::sha512_file(&dir.join("mods/modernfix-fabric.jar")).unwrap();
+        let a = Applied { schema: 1, applied_at: "t".into(), check: "ok".into(), memory: None, props: vec![],
+            mods: vec![AddedMod { project_id: "nmDcB62a".into(), title: "ModernFix".into(), file_name: "modernfix-fabric.jar".into(), sha512: sha }] };
+        save_applied(dir, &a).unwrap();
+        assert!(undo_record(dir, "Fabric", &a).unwrap().is_empty());
+        assert!(!dir.join("mods/modernfix-fabric.jar").exists());
     }
 
     #[test]

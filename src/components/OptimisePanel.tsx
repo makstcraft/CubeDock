@@ -59,7 +59,11 @@ export function OptimisePanel({ s }: { s: Server }) {
       } });
   };
   const undo = () => applied && confirm({ title: "Undo the optimisation?", action: "Undo", danger: false,
-    body: <div className="stack-12"><p>This removes only what Optimise added{applied.mods.length ? `: ${applied.mods.map((m) => m.title).join(", ")}` : ""}{applied.memory ? `, and puts memory back to ${gb(applied.memory.before)}` : ""}{applied.props.length ? `, and puts ${applied.props.map((p) => p.key).join(", ")} back` : ""}.</p>
+    body: <div className="stack-12"><p>This undoes only what Optimise changed: {[
+      ...(applied.mods.length ? [`removes ${applied.mods.map((m) => m.title).join(", ")}`] : []),
+      ...(applied.memory ? [`puts memory back to ${gb(applied.memory.before)}`] : []),
+      ...applied.props.map((p) => `puts ${p.key} back to ${p.before ?? "the default"}`),
+    ].join("; ")}.</p>
       <p className="small muted">The world isn’t touched, so nothing built since is lost. Anything you changed yourself since is left as it is.</p></div>,
     onConfirm: async () => {
       setBusy("Undoing…");
