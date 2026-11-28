@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "CubeDock",
   "mainBinaryName": "CubeDock",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "identifier": "app.serverinstance.desktop",
   "build": {
     "frontendDist": "../dist",

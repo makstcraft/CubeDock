@@ -179,9 +179,37 @@ pub fn cancel_job(st: St, job_id: String) -> bool {
     match st.jobs.lock().unwrap().get(&job_id) { Some(c) => { c.cancel(); true } None => false }
 }
 
+/// The port in server.properties, if there is a valid one (Velocity uses velocity.toml instead).
+pub fn properties_port(dir: &std::path::Path, software: &str) -> Option<u16> {
+    if software == "Velocity" { return None; }
+    let text = std::fs::read_to_string(dir.join("server.properties")).ok()?;
+    crate::properties::parse(&text).into_iter().find(|(k, _)| k == "server-port")?.1.trim().parse::<u16>().ok().filter(|p| *p >= 1024)
+}
+
+#[cfg(test)]
+mod port_tests {
+    #[test]
+    fn follows_server_properties_port() {
+        let t = tempfile::tempdir().unwrap();
+        assert_eq!(super::properties_port(t.path(), "Vanilla"), None, "no file");
+        std::fs::write(t.path().join("server.properties"), "motd=x\nserver-port=25565\n").unwrap();
+        assert_eq!(super::properties_port(t.path(), "Vanilla"), Some(25565));
+        assert_eq!(super::properties_port(t.path(), "Velocity"), None);
+        std::fs::write(t.path().join("server.properties"), "server-port=abc\n").unwrap();
+        assert_eq!(super::properties_port(t.path(), "Paper"), None, "invalid value ignored");
+        std::fs::write(t.path().join("server.properties"), "server-port=80\n").unwrap();
+        assert_eq!(super::properties_port(t.path(), "Paper"), None, "privileged port ignored");
+    }
+}
+
 #[tauri::command]
 pub async fn start_server(st: St<'_>, id: String) -> Result<()> {
-    let (dir, i) = st.instance(&id)?;
+    let (dir, mut i) = st.instance(&id)?;
+    // The server listens on server.properties' port. If someone changed it there (or the file came
+    // from elsewhere), follow the file so the port check and the address CubeDock shows are right.
+    if let Some(p) = properties_port(&dir, &i.software) {
+        if p != i.java_port { i.java_port = p; crate::store::save_instance(&dir, &i)?; }
+    }
     if !crate::ports::tcp_free(i.java_port) {
         return Err(AppError::Busy(format!("Port {} is already used by another program, so the server can't start. Close that program, or change this server's port.", i.java_port)));
     }
