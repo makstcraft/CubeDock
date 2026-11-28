@@ -21,3 +21,6 @@ BUTTON-AUDIT.md
 *.key.pub
 *.pem
 *.pfx
+
+# Release build output (uploaded to GitHub Releases, not committed)
+release/

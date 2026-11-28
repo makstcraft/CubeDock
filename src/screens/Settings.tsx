@@ -6,6 +6,7 @@ import { usePc } from "../App";
 import { useApp } from "../state";
 import { pc } from "../data/servers";
 import { LaterTag, Seg, Toggle } from "../components/ui";
+import { AppUpdatePanel } from "../components/AppUpdate";
 
 export function Settings() {
   const { theme, setTheme, gameReserve, setGameReserve, toast, motion: motionSaved, setMotion: saveMotion, settings, saveSettings, confirm } = useApp();
@@ -58,7 +59,8 @@ export function Settings() {
       </section>
       <section className="panel"><div className="panel-h"><h3>Updates & Java</h3></div>
         {DEMO ? <Row title="Check for app and server updates" help="Never installs without asking."><Toggle on={updates} onChange={setUpdates} label="Check updates" /></Row>
-          : <Row title="Check for server updates" help="Never installs without asking. Update checks arrive in a later version."><span className="row"><LaterTag /><Toggle on={false} disabled onChange={() => {}} label="Check server updates (not available yet)" /></span></Row>}
+          : <>{info && <AppUpdatePanel version={info.version} dev={info.dev} />}
+            <Row title="Check for server updates" help="Never installs without asking. Automatic checks for server software arrive in a later version; each server's Update button works now."><span className="row"><LaterTag /><Toggle on={false} disabled onChange={() => {}} label="Check server updates (not available yet)" /></span></Row></>}
         {DEMO ? <Row title="Java runtimes" help="Java 21 (2 servers), Java 17 (1 server). Installed and chosen automatically."><button className="btn sm">Manage Java versions</button></Row>
           : <div style={{ padding: "12px 14px" }} className="stack">
               <div><b>Java runtimes</b><div className="small muted">Eclipse Temurin, downloaded and chosen automatically. Private to this app; your system Java is never changed.</div></div>

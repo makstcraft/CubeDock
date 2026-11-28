@@ -1,6 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "CubeDock",
+  "mainBinaryName": "CubeDock",
   "version": "0.1.0",
   "identifier": "app.serverinstance.desktop",
   "build": {
@@ -32,12 +33,47 @@
     "targets": [
       "nsis"
     ],
+    "createUpdaterArtifacts": true,
+    "publisher": "CubeDock",
+    "copyright": "Copyright (c) 2026 makstcraft. MIT License.",
+    "shortDescription": "Host and manage Minecraft servers on your PC",
+    "longDescription": "CubeDock helps you create, run and back up Minecraft Java servers on your own Windows PC.",
+    "category": "Utility",
+    "licenseFile": "../LICENSE",
+    "resources": {
+      "../THIRD-PARTY-NOTICES.md": "THIRD-PARTY-NOTICES.md"
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "windows": {
+      "allowDowngrades": false,
+      "webviewInstallMode": {
+        "type": "embedBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": false,
+        "startMenuFolder": "CubeDock",
+        "installerIcon": "icons/icon.ico",
+        "installerHooks": "./windows/hooks.nsh"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEU0NDc4NzJFQzA3NkNFN0IKUldSN3puYkFMb2RINUhIU3BJMFFLNkhSVlVqdkdmZFZoQUZkRmNZUE42NHJyNldZTnk1d08wTTgK",
+      "endpoints": [
+        "https://github.com/makstcraft/CubeDock/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

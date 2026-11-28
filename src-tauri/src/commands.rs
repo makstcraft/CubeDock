@@ -24,10 +24,11 @@ pub struct AppInfo {
 }
 
 #[tauri::command]
-pub fn app_info(st: St) -> AppInfo {
+pub fn app_info(app: AppHandle, st: St) -> AppInfo {
     let d = st.data.lock().unwrap();
     AppInfo {
-        version: env!("CARGO_PKG_VERSION").into(),
+        // The app's version from tauri.conf.json (what the installer and updater use), not Cargo's.
+        version: app.package_info().version.to_string(),
         dev: cfg!(debug_assertions),
         data_dir: st.paths.app_dir.to_string_lossy().into(),
         servers_dir: crate::store::servers_dir(&st.paths, &d.settings).to_string_lossy().into(),

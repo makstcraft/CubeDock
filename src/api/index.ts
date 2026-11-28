@@ -152,6 +152,16 @@ export const on = {
   quitRequested: (f: (ids: string[]) => void) => listen<string[]>("app://quit-requested", (e) => f(e.payload)),
   trayStart: (f: (id: string) => void) => listen<string>("app://tray-start", (e) => f(e.payload)),
   safetyBackup: (f: (p: SafetyBackup) => void) => listen<SafetyBackup>("server://safety-backup", (e) => f(e.payload)),
+  /** The installer or uninstaller asked CubeDock to close, but a server couldn't be saved and stopped. */
+  quitSafelyFailed: (f: (summary: string) => void) => listen<string>("app://quit-safely-failed", (e) => f(e.payload)),
+};
+
+/** Result of saving and stopping every server before an app update. */
+export interface StopResult { id: string; name: string; saved: boolean; stopped: boolean; problem: string | null }
+export interface StopReport { ok: boolean; servers: StopResult[] }
+export const appUpdateApi = {
+  stopForUpdate: () => invoke<StopReport>("app_stop_for_update"),
+  aborted: () => invoke<void>("app_update_aborted"),
 };
 
 /** Progress of the automatic backup made before a settings or mod change. */

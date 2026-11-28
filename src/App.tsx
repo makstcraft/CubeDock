@@ -11,6 +11,7 @@ import { ServerIcon } from "./icons/serverIcons";
 import { ConfirmHost, Later, Modal, Toasts } from "./components/ui";
 import { Home } from "./screens/Home";
 import { CommandPalette } from "./components/widgets";
+import { useStartupUpdateCheck } from "./components/AppUpdate";
 import { useEffect } from "react";
 import { Wizard, ImportServer } from "./screens/Wizard";
 import { ServerScreen } from "./screens/Server";
@@ -168,6 +169,7 @@ export default function App() {
       {import.meta.env.DEV && DEMO && <DemoSwitcher />}
     </div>
     {!DEMO && <CloseGuard />}
+    {!DEMO && <AppUpdateWatch />}
     <ConfirmHost />
     <ContextMenuHost />
     <CommandPalette />
@@ -177,6 +179,20 @@ export default function App() {
 }
 
 /** Shown when the window is closed while servers run. Servers are stopped safely first. */
+/** App updates on startup, and the message when the installer couldn't close CubeDock safely. */
+function AppUpdateWatch() {
+  const { toast } = useApp();
+  const [dev, setDev] = useState<boolean | undefined>(undefined);
+  useEffect(() => { if (!DEMO) api.appInfo().then((i) => setDev(i.dev)).catch(() => {}); }, []);
+  useStartupUpdateCheck(dev);
+  useEffect(() => {
+    if (DEMO) return;
+    const u = on.quitSafelyFailed((s) => toast(`CubeDock was asked to close for an install or uninstall, but stayed open. ${s}`, "bad"));
+    return () => { u.then((f) => f()); };
+  }, [toast]);
+  return null;
+}
+
 function CloseGuard() {
   const { servers, saveSettings, toast } = useApp();
   const { start } = useStartStop();

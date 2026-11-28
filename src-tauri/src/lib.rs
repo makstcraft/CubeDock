@@ -1,3 +1,4 @@
+pub mod appupdate;
 pub mod commands;
 pub mod commands2;
 pub mod commands3;
@@ -85,8 +86,13 @@ pub fn run() {
     let win_path2 = win_path.clone();
 
     tauri::Builder::default()
-        // A second copy of the app just brings this one forward.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| tray::show_main(app)))
+        // A second copy of the app just brings this one forward. The installer and uninstaller start a
+        // copy with --quit-safely: every server is saved and stopped first, and the app closes only
+        // if all of them confirmed. Otherwise it stays open and says why (it never force-ends servers).
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            if args.iter().any(|a| a == QUIT_SAFELY) { quit_safely(app.clone()); } else { tray::show_main(app); }
+        }))
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
@@ -98,6 +104,8 @@ pub fn run() {
         )
         .manage(state.clone())
         .setup(move |app| {
+            // Started with --quit-safely while no other copy was running: nothing to stop, don't open.
+            if std::env::args().any(|a| a == QUIT_SAFELY) { app.handle().exit(0); return Ok(()); }
             let _ = sink.0.set(app.handle().clone());
             let _ = commands2::APP.set(app.handle().clone());
             commands2::start_background(app.state::<Arc<state::AppState>>().inner().clone());
@@ -145,7 +153,7 @@ pub fn run() {
             commands::restart_server, commands::force_stop_server, commands::send_command, commands::server_log,
             commands::server_metrics, commands::delete_server, commands::open_server_folder, commands::open_link,
             commands::list_runtimes, commands::remove_runtime, commands::find_leftovers, commands::end_leftover,
-            commands::active_servers, commands::unregister_server, commands::rename_server, commands::console_sessions, commands::console_session, commands::crash_report, commands::quit_app, commands::window_action,
+            commands::active_servers, commands::unregister_server, commands::rename_server, commands::console_sessions, commands::console_session, commands::crash_report, commands::quit_app, appupdate::app_stop_for_update, appupdate::app_update_aborted,commands::window_action,
             commands2::backups_list, commands2::backups_settings, commands2::backup_now, commands2::backup_restore, commands2::backup_delete, commands2::backups_cleanup,
             commands2::props_get, commands2::props_save, commands2::config_files, commands2::config_read, commands2::config_set_values, commands2::config_save_raw,
             commands2::files_list, commands2::file_read, commands2::file_write, commands2::file_delete,
@@ -173,6 +181,34 @@ pub fn run() {
 }
 #[cfg(test)]
 mod live_tests;
+
+const QUIT_SAFELY: &str = "--quit-safely";
+/// Written to %TEMP% when --quit-safely fails; windows/hooks.nsh reads and deletes it.
+const QUIT_SAFELY_RESULT: &str = "CubeDock-quit-safely.txt";
+
+/// Asked by the installer or uninstaller to close: save and stop servers, then exit only if all confirmed.
+fn quit_safely(app: tauri::AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        let st = app.state::<Arc<state::AppState>>().inner().clone();
+        if *st.quitting.lock().unwrap() { return; }
+        // One run at a time: the installer may ask again while servers are still saving.
+        static RUNNING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+        if RUNNING.swap(true, std::sync::atomic::Ordering::SeqCst) { return; }
+        log::info!("asked to quit safely (installer or uninstaller)");
+        let r = appupdate::stop_all_saved(&st).await;
+        RUNNING.store(false, std::sync::atomic::Ordering::SeqCst);
+        log::info!("quit safely: {}", appupdate::summary(&r));
+        if r.ok {
+            *st.quitting.lock().unwrap() = true;
+            app.exit(0);
+        } else {
+            // Tell the waiting installer or uninstaller at once, so it can cancel instead of waiting.
+            let _ = std::fs::write(std::env::temp_dir().join(QUIT_SAFELY_RESULT), appupdate::summary(&r));
+            tray::show_main(&app);
+            let _ = app.emit("app://quit-safely-failed", appupdate::summary(&r));
+        }
+    });
+}
 
 /// Put the window back where it was, if that place is still on a connected screen.
 fn restore_window(w: &tauri::WebviewWindow, path: &std::path::Path) {
