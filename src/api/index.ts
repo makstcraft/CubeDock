@@ -26,13 +26,26 @@ export const apiEula = {
 let eulaGate: ((id: string) => Promise<boolean>) | null = null;
 export const setEulaGate = (f: typeof eulaGate) => { eulaGate = f; };
 export const isEulaNeeded = (e: unknown) => typeof e === "object" && !!e && (e as ApiError).kind === "eula_needed";
-/** Start (or restart): if the EULA isn't accepted, ask the user, then try once more. Cancel starts nothing. */
+export const isJavaMissing = (e: unknown) => typeof e === "object" && !!e && (e as ApiError).kind === "java_missing";
+/** The Java dialog registers here. It resolves true only after Java was downloaded. */
+let javaGate: ((id: string, message: string) => Promise<boolean>) | null = null;
+export const setJavaGate = (f: typeof javaGate) => { javaGate = f; };
+export const apiJava = { repair: (id: string) => invoke<string>("java_repair", { id }) };
+/** Start (or restart). If the EULA isn't accepted or Java is missing, ask the user, fix it, and
+ *  try again (at most once per problem). Cancel starts nothing. */
 export const startGated = (cmd: "start_server" | "restart_server") => async (id: string): Promise<void> => {
-  try { await invoke<void>(cmd, { id }); }
-  catch (e) {
-    if (!isEulaNeeded(e) || !eulaGate) throw e;
-    if (!(await eulaGate(id))) throw new Silent("EULA not accepted");
-    await invoke<void>(cmd, { id });
+  const asked = new Set<string>();
+  for (;;) {
+    try { await invoke<void>(cmd, { id }); return; }
+    catch (e) {
+      if (isEulaNeeded(e) && eulaGate && !asked.has("eula")) {
+        asked.add("eula");
+        if (!(await eulaGate(id))) throw new Silent("EULA not accepted");
+      } else if (isJavaMissing(e) && javaGate && !asked.has("java")) {
+        asked.add("java");
+        if (!(await javaGate(id, errText(e)))) throw new Silent("Java not downloaded");
+      } else throw e;
+    }
   }
 };
 

@@ -104,7 +104,7 @@ impl AppState {
             .into_iter()
             .find(|r| Some(&r.id) == i.runtime_id.as_ref())
             .or_else(|| crate::java::find_installed(&self.paths.runtimes(), i.java_major))
-            .ok_or_else(|| AppError::NotFound(format!("Java {} for this server is missing. Repair it from Settings → Java runtimes.", i.java_major)))?;
+            .ok_or_else(|| AppError::JavaMissing(crate::javafix::missing_text(i.java_major)))?;
         Ok(PathBuf::from(rt.java))
     }
 

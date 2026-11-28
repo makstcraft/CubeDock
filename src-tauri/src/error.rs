@@ -23,6 +23,9 @@ pub enum AppError {
     /// The UI opens the EULA dialog on this kind instead of showing a toast.
     #[error("{0}")]
     EulaNeeded(String),
+    /// The UI offers to download the missing Java on this kind.
+    #[error("{0}")]
+    JavaMissing(String),
 }
 
 impl AppError {
@@ -37,6 +40,7 @@ impl AppError {
             AppError::Io(_) => "io",
             AppError::Other(_) => "other",
             AppError::EulaNeeded(_) => "eula_needed",
+            AppError::JavaMissing(_) => "java_missing",
         }
     }
 }

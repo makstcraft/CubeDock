@@ -10,6 +10,7 @@ import { api, DEMO, errText, on, reserves } from "./api";
 import { ServerIcon } from "./icons/serverIcons";
 import { ConfirmHost, Later, Modal, Toasts } from "./components/ui";
 import { EulaGate } from "./components/EulaGate";
+import { JavaGate } from "./components/JavaGate";
 import { Home } from "./screens/Home";
 import { CommandPalette } from "./components/widgets";
 import { useStartupUpdateCheck } from "./components/AppUpdate";
@@ -173,6 +174,7 @@ export default function App() {
     {!DEMO && <AppUpdateWatch />}
     <ConfirmHost />
     {!DEMO && <EulaGate />}
+    {!DEMO && <JavaGate />}
     <ContextMenuHost />
     <CommandPalette />
     <Toasts />
