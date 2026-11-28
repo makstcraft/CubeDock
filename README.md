@@ -13,7 +13,7 @@
 ## What it does
 
 - **Create a server in a few steps.** Pick who is playing and what you want. CubeDock downloads the right server software and Java for you. Supports Vanilla, Paper, Purpur, Folia, Fabric, Quilt, Forge, NeoForge, Spigot, CraftBukkit and Velocity.
-- **Start, stop and watch it.** See how smoothly it runs (TPS), memory, disk and who is online, and use the live console with command suggestions.
+- **Start, stop and watch it.** See how smoothly it runs (TPS), memory, disk and who is online, and use the live console with command suggestions. If a server's Java goes missing, Start offers to download it again. If the Minecraft EULA isn't accepted yet, Start lets you read and accept it.
 - **Plugins and mods** from Modrinth, checked before they install, with an automatic backup first.
 - **Backups and worlds.** Scheduled backups, one-click restore, several worlds per server, and world pre-generation.
 - **Safe updates** of your server software, with a backup and an Undo.
