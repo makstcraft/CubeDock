@@ -92,39 +92,49 @@ fn palette_name(v: &Value) -> Option<String> {
     }
 }
 
-/// Palette names plus the packed indices, from a `block_states` or `biomes` compound.
-type Paletted<'a> = Option<(Vec<String>, Option<&'a [i64]>)>;
+/// Packed palette indices, read on demand (no up-front unpacking of all 4096 entries).
+/// Since 1.16 an entry never spans two longs.
+pub struct Packed { data: Vec<i64>, bits: u32, per_long: u32, mask: u64 }
 
-fn paletted(v: Option<&Value>) -> Result<Paletted<'_>, ChunkError> {
-    let Some(Value::Compound(m)) = v else { return Ok(None) };
-    let Some(Value::List(pal)) = m.get("palette") else { return Ok(None) };
-    let names = pal.iter().map(|p| palette_name(p).ok_or_else(|| ChunkError::Unreadable("palette entry without a name".into()))).collect::<Result<Vec<_>, _>>()?;
-    let data = match m.get("data") { Some(Value::LongArray(a)) => Some(&a[..]), _ => None };
-    Ok(Some((names, data)))
+impl Packed {
+    fn new(data: Vec<i64>, palette_len: usize, min_bits: u32, count: usize) -> Option<Self> {
+        let mut bits = 0u32;
+        while (1usize << bits) < palette_len { bits += 1; }
+        let bits = bits.max(min_bits);
+        if bits == 0 || bits > 16 { return None; }
+        let per_long = 64 / bits;
+        if data.len() < count.div_ceil(per_long as usize) { return None; }
+        Some(Self { data, bits, per_long, mask: (1u64 << bits) - 1 })
+    }
+    #[inline]
+    fn get(&self, i: usize) -> usize {
+        let word = self.data[i / self.per_long as usize] as u64;
+        ((word >> ((i as u32 % self.per_long) * self.bits)) & self.mask) as usize
+    }
 }
 
-fn int_of(m: &HashMap<String, Value>, k: &str) -> Option<i64> { m.get(k).and_then(num_i) }
-
-/// A 16×16×16 section: palette names and one palette index per block (YZX order).
+/// A 16×16×16 section: palette names and packed indices (YZX order).
 pub struct Section {
     pub y: i8,
     pub palette: Vec<String>,
-    /// 4096 indices, or empty when the palette has one entry (the whole section is that block).
-    pub indices: Vec<u16>,
+    /// None when the palette has one entry (the whole section is that block).
+    blocks: Option<Packed>,
     pub biome_palette: Vec<String>,
-    /// 64 indices (4×4×4 cells), or empty when one biome fills the section.
-    pub biome_indices: Vec<u16>,
+    biomes: Option<Packed>,
 }
 
 impl Section {
+    /// True when the whole section is one block (often air): callers can skip it at once.
+    pub fn uniform(&self) -> Option<&str> { if self.blocks.is_none() { self.palette.first().map(|s| s.as_str()) } else { None } }
+    #[inline]
+    pub fn block_index(&self, x: usize, y: usize, z: usize) -> usize {
+        self.blocks.as_ref().map(|p| p.get((y & 15) * 256 + (z & 15) * 16 + (x & 15))).unwrap_or(0)
+    }
     pub fn block(&self, x: usize, y: usize, z: usize) -> &str {
-        if self.indices.is_empty() { return self.palette.first().map(|s| s.as_str()).unwrap_or("minecraft:air"); }
-        let i = self.indices[(y & 15) * 256 + (z & 15) * 16 + (x & 15)] as usize;
-        self.palette.get(i).map(|s| s.as_str()).unwrap_or("minecraft:air")
+        self.palette.get(self.block_index(x, y, z)).map(|s| s.as_str()).unwrap_or("minecraft:air")
     }
     pub fn biome(&self, x: usize, y: usize, z: usize) -> Option<&str> {
-        if self.biome_indices.is_empty() { return self.biome_palette.first().map(|s| s.as_str()); }
-        let i = self.biome_indices[((y & 15) >> 2) * 16 + ((z & 15) >> 2) * 4 + ((x & 15) >> 2)] as usize;
+        let i = self.biomes.as_ref().map(|p| p.get(((y & 15) >> 2) * 16 + ((z & 15) >> 2) * 4 + ((x & 15) >> 2))).unwrap_or(0);
         self.biome_palette.get(i).map(|s| s.as_str())
     }
 }
@@ -133,68 +143,68 @@ pub struct Chunk {
     pub data_version: i32,
     pub x: Option<i32>,
     pub z: Option<i32>,
+    /// Lowest section index (yPos); None if not saved.
+    pub y_min_section: Option<i32>,
     /// Generation status, e.g. "minecraft:full". Unfinished chunks may be missing blocks.
     pub status: Option<String>,
     /// Sorted from top to bottom.
     pub sections: Vec<Section>,
 }
+// Heightmaps are not used: tested on real worlds they were sometimes stale (22 of 262,144
+// columns differed from the blocks) and saved no time.
 
-/// Unpack palette indices. Since 1.16 an entry never spans two longs.
-fn unpack(data: &[i64], bits: usize, count: usize) -> Option<Vec<u16>> {
-    if bits == 0 || bits > 16 { return None; }
-    let per_long = 64 / bits;
-    if data.len() < count.div_ceil(per_long) { return None; }
-    let mask = (1u64 << bits) - 1;
-    let mut out = Vec::with_capacity(count);
-    for i in 0..count {
-        let word = data[i / per_long] as u64;
-        out.push(((word >> ((i % per_long) * bits)) & mask) as u16);
-    }
-    Some(out)
+#[derive(serde::Deserialize)]
+struct RawPal { palette: Vec<Value>, data: Option<fastnbt::LongArray> }
+
+#[derive(serde::Deserialize)]
+struct RawSection {
+    #[serde(rename = "Y")] y: i8,
+    block_states: Option<RawPal>,
+    biomes: Option<RawPal>,
 }
 
-fn bits_for(len: usize, min: usize) -> usize {
-    let mut b = 0;
-    while (1usize << b) < len { b += 1; }
-    b.max(min)
+/// Only the fields the map needs; everything else (block entities, ticks, lighting…) is skipped
+/// by the parser without being built.
+#[derive(serde::Deserialize)]
+struct RawChunk {
+    #[serde(rename = "DataVersion")] data_version: Option<i32>,
+    #[serde(rename = "xPos")] x: Option<i32>,
+    #[serde(rename = "yPos")] y: Option<i32>,
+    #[serde(rename = "zPos")] z: Option<i32>,
+    #[serde(rename = "Status")] status: Option<String>,
+    sections: Option<Vec<RawSection>>,
+}
+
+fn names(pal: &[Value]) -> Result<Vec<String>, ChunkError> {
+    pal.iter().map(|p| palette_name(p).ok_or_else(|| ChunkError::Unreadable("palette entry without a name".into()))).collect()
+}
+
+fn packed(p: &RawPal, data: Option<fastnbt::LongArray>, min_bits: u32, count: usize, what: &str) -> Result<Option<Packed>, ChunkError> {
+    match data {
+        Some(d) if p.palette.len() > 1 => Packed::new(d.into_inner(), p.palette.len(), min_bits, count).map(Some).ok_or_else(|| ChunkError::Unreadable(format!("{what} data too short"))),
+        _ => Ok(None),
+    }
 }
 
 impl Chunk {
     pub fn parse(nbt: &[u8]) -> Result<Self, ChunkError> {
-        let root: HashMap<String, Value> = fastnbt::from_bytes(nbt).map_err(|e| ChunkError::Unreadable(e.to_string()))?;
-        let dv = int_of(&root, "DataVersion").unwrap_or(0) as i32;
+        let raw: RawChunk = fastnbt::from_bytes(nbt).map_err(|e| ChunkError::Unreadable(e.to_string()))?;
+        let dv = raw.data_version.unwrap_or(0);
         if dv < MIN_DATA_VERSION { return Err(ChunkError::TooOld(dv)); }
         let mut sections = Vec::new();
-        if let Some(Value::List(list)) = root.get("sections") {
-            for s in list {
-                let Value::Compound(sm) = s else { continue };
-                let y = int_of(sm, "Y").ok_or_else(|| ChunkError::Unreadable("section without Y".into()))? as i8;
-                let (palette, indices) = match paletted(sm.get("block_states"))? {
-                    Some((names, data)) => {
-                        let idx = match (data, names.len()) {
-                            (_, 0 | 1) | (None, _) => Vec::new(),
-                            (Some(d), n) => unpack(d, bits_for(n, 4), 4096).ok_or_else(|| ChunkError::Unreadable("block data too short".into()))?,
-                        };
-                        (names, idx)
-                    }
-                    None => (vec!["minecraft:air".to_string()], Vec::new()),
-                };
-                let (biome_palette, biome_indices) = match paletted(sm.get("biomes"))? {
-                    Some((names, data)) => {
-                        let idx = match (data, names.len()) {
-                            (_, 0 | 1) | (None, _) => Vec::new(),
-                            (Some(d), n) => unpack(d, bits_for(n, 1), 64).ok_or_else(|| ChunkError::Unreadable("biome data too short".into()))?,
-                        };
-                        (names, idx)
-                    }
-                    None => (Vec::new(), Vec::new()),
-                };
-                sections.push(Section { y, palette, indices, biome_palette, biome_indices });
-            }
+        for mut s in raw.sections.unwrap_or_default() {
+            let (palette, blocks) = match s.block_states.as_mut() {
+                Some(b) => { let d = b.data.take(); (names(&b.palette)?, packed(b, d, 4, 4096, "block")?) }
+                None => (vec!["minecraft:air".to_string()], None),
+            };
+            let (biome_palette, biomes) = match s.biomes.as_mut() {
+                Some(b) => { let d = b.data.take(); (names(&b.palette)?, packed(b, d, 1, 64, "biome")?) }
+                None => (Vec::new(), None),
+            };
+            sections.push(Section { y: s.y, palette, blocks, biome_palette, biomes });
         }
         sections.sort_by_key(|s| std::cmp::Reverse(s.y));
-        let status = match root.get("Status") { Some(Value::String(s)) => Some(s.clone()), _ => None };
-        Ok(Chunk { data_version: dv, x: int_of(&root, "xPos").map(|v| v as i32), z: int_of(&root, "zPos").map(|v| v as i32), status, sections })
+        Ok(Chunk { data_version: dv, x: raw.x, z: raw.z, y_min_section: raw.y, status: raw.status, sections })
     }
 }
 

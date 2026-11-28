@@ -21,6 +21,4 @@
 .map-zoom { min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
 .map-tools { gap: 16px; }
 .map-go { gap: 6px; flex-wrap: wrap; }
-.map-pins { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.map-pins li { gap: 8px; min-height: 36px; }
 @media (max-width: 700px) { .map-view { height: 60vh; } }

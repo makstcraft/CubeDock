@@ -142,49 +142,107 @@ pub struct TileStats {
 }
 
 /// Image for one region: 512×512 RGBA, row-major, z down, x right. Transparent = no data.
+/// What a palette entry looks like on the map, worked out once per section instead of per block.
+#[derive(Clone, Copy)]
+enum Look { Skip, Water, Solid(Rgb), Unknown }
+
+fn look_of(name: &str) -> Look {
+    let short = name.strip_prefix("minecraft:").unwrap_or(name);
+    if invisible(short) { Look::Skip } else if is_water(short) { Look::Water } else { colour(name).map(Look::Solid).unwrap_or(Look::Unknown) }
+}
+
+/// Threads for one render: at most half the PC's cores (and 4), so a running server keeps the rest.
+pub fn render_threads() -> usize {
+    std::thread::available_parallelism().map(|n| (n.get() / 2).clamp(1, 4)).unwrap_or(1)
+}
+
+/// Draw one row of 32 chunks (16 block rows) into `px` (16×512 pixels) and `height`.
+fn render_chunk_row(r: &Region, dim: Dim, cz: usize, px: &mut [u8], height: &mut [i32], st: &mut TileStats, unknown: &mut HashMap<String, u32>) {
+    let mut looks: Vec<Look> = Vec::new();
+    for cx in 0..32 {
+        let chunk = match r.chunk(cx, cz) {
+            Ok(c) => c,
+            Err(ChunkError::Missing) => { st.missing += 1; continue }
+            Err(ChunkError::Unreadable(_)) => { st.unreadable += 1; continue }
+            Err(ChunkError::TooOld(_)) => { st.too_old += 1; continue }
+            Err(ChunkError::UnsupportedCompression(_)) => { st.unsupported += 1; continue }
+        };
+        st.chunks += 1;
+        // Per section: skip if all air-like; otherwise palette index → look.
+        let sec_looks: Vec<Option<Vec<Look>>> = chunk.sections.iter().map(|s| {
+            if let Some(u) = s.uniform() { if matches!(look_of(u), Look::Skip) { return None; } }
+            looks.clear();
+            looks.extend(s.palette.iter().map(|n| look_of(n)));
+            Some(looks.clone())
+        }).collect();
+        for lz in 0..16 {
+            for lx in 0..16 {
+                let top = if dim == Dim::Nether { NETHER_SLICE_Y } else { i32::MAX };
+                let mut water_depth = 0;
+                let mut found: Option<(Rgb, i32)> = None;
+                'col: for (s, sl) in chunk.sections.iter().zip(&sec_looks) {
+                    let base = s.y as i32 * 16;
+                    if base > top { continue; }
+                    let Some(sl) = sl else { continue };
+                    let start = top.saturating_sub(base).min(15);
+                    for ly in (0..=start as usize).rev() {
+                        let i = s.block_index(lx, ly, lz);
+                        match sl.get(i).copied().unwrap_or(Look::Skip) {
+                            Look::Skip => continue,
+                            Look::Water => { water_depth += 1; if water_depth < 12 { continue; } found = Some((WATER, base + ly as i32)); }
+                            Look::Solid(c) => found = Some((c, base + ly as i32)),
+                            Look::Unknown => {
+                                let n = s.palette[i].strip_prefix("minecraft:").unwrap_or(&s.palette[i]);
+                                *unknown.entry(n.to_string()).or_default() += 1;
+                                found = Some((UNKNOWN, base + ly as i32));
+                            }
+                        }
+                        break 'col;
+                    }
+                }
+                let i = lz * 512 + cx * 16 + lx;
+                let Some((mut c, y)) = found.or(if water_depth > 0 { Some((WATER, 0)) } else { None }) else { continue };
+                if water_depth > 0 {
+                    let t = (water_depth as f32 / 10.0).min(1.0) * 0.6 + 0.35;
+                    for k in 0..3 { c[k] = (c[k] as f32 * (1.0 - t) + WATER[k] as f32 * t) as u8; }
+                }
+                height[i] = if water_depth > 0 { i32::MIN + 1 } else { y };
+                px[i * 4..i * 4 + 4].copy_from_slice(&[c[0], c[1], c[2], 255]);
+            }
+        }
+    }
+}
+
 pub fn render_region(r: &Region, dim: Dim) -> (Vec<u8>, TileStats) {
+    render_region_with(r, dim, render_threads())
+}
+
+pub fn render_region_with(r: &Region, dim: Dim, threads: usize) -> (Vec<u8>, TileStats) {
     let mut px = vec![0u8; 512 * 512 * 4];
     let mut height = vec![i32::MIN; 512 * 512];
     let mut st = TileStats::default();
     let mut unknown: HashMap<String, u32> = HashMap::new();
-    for cz in 0..32 {
-        for cx in 0..32 {
-            let chunk = match r.chunk(cx, cz) {
-                Ok(c) => c,
-                Err(ChunkError::Missing) => { st.missing += 1; continue }
-                Err(ChunkError::Unreadable(_)) => { st.unreadable += 1; continue }
-                Err(ChunkError::TooOld(_)) => { st.too_old += 1; continue }
-                Err(ChunkError::UnsupportedCompression(_)) => { st.unsupported += 1; continue }
-            };
-            st.chunks += 1;
-            for lz in 0..16 {
-                for lx in 0..16 {
-                    let (x, z) = (cx * 16 + lx, cz * 16 + lz);
-                    let mut water_depth = 0;
-                    let mut found: Option<(Rgb, i32)> = None;
-                    'col: for s in &chunk.sections {
-                        for ly in (0..16).rev() {
-                            let y = s.y as i32 * 16 + ly as i32;
-                            if dim == Dim::Nether && y > NETHER_SLICE_Y { continue; }
-                            let name = s.block(lx, ly, lz);
-                            let short = name.strip_prefix("minecraft:").unwrap_or(name);
-                            if invisible(short) { continue; }
-                            if is_water(short) { water_depth += 1; if water_depth < 12 { continue; } }
-                            let c = colour(name).unwrap_or_else(|| { *unknown.entry(short.to_string()).or_default() += 1; UNKNOWN });
-                            found = Some((c, y));
-                            break 'col;
-                        }
+    {
+        // Each chunk row owns 16 pixel rows, so threads write to separate slices.
+        let rows: Vec<(usize, &mut [u8], &mut [i32])> = px.chunks_mut(16 * 512 * 4).zip(height.chunks_mut(16 * 512)).enumerate().map(|(i, (p, h))| (i, p, h)).collect();
+        let next = std::sync::Mutex::new(rows);
+        let results = std::sync::Mutex::new(Vec::new());
+        std::thread::scope(|sc| {
+            for _ in 0..threads.max(1) {
+                sc.spawn(|| {
+                    let (mut s, mut u) = (TileStats::default(), HashMap::new());
+                    loop {
+                        let job = next.lock().unwrap().pop();
+                        let Some((cz, p, h)) = job else { break };
+                        render_chunk_row(r, dim, cz, p, h, &mut s, &mut u);
                     }
-                    let i = z * 512 + x;
-                    let Some((mut c, y)) = found.or(if water_depth > 0 { Some((WATER, 0)) } else { None }) else { continue };
-                    if water_depth > 0 {
-                        let t = (water_depth as f32 / 10.0).min(1.0) * 0.6 + 0.35;
-                        for k in 0..3 { c[k] = (c[k] as f32 * (1.0 - t) + WATER[k] as f32 * t) as u8; }
-                    }
-                    height[i] = if water_depth > 0 { i32::MIN + 1 } else { y };
-                    px[i * 4..i * 4 + 4].copy_from_slice(&[c[0], c[1], c[2], 255]);
-                }
+                    results.lock().unwrap().push((s, u));
+                });
             }
+        });
+        for (s, u) in results.into_inner().unwrap() {
+            st.chunks += s.chunks; st.missing += s.missing; st.unreadable += s.unreadable; st.too_old += s.too_old; st.unsupported += s.unsupported;
+            for (k, v) in u { *unknown.entry(k).or_default() += v; }
         }
     }
     // Relief: lighter where a column is higher than the one north of it, darker where lower.
@@ -210,6 +268,8 @@ pub fn encode_png(px: &[u8]) -> Result<Vec<u8>> {
         let mut enc = png::Encoder::new(&mut out, 512, 512);
         enc.set_color(png::ColorType::Rgba);
         enc.set_depth(png::BitDepth::Eight);
+        // Fast compression: a little bigger on disk, much quicker to write.
+        enc.set_compression(png::Compression::Fast);
         let mut w = enc.write_header().map_err(|e| AppError::Other(e.to_string()))?;
         w.write_image_data(px).map_err(|e| AppError::Other(e.to_string()))?;
     }
@@ -400,6 +460,27 @@ mod tests {
     fn parse_dims() {
         assert_eq!(parse_dim("nether").unwrap(), Dim::Nether);
         assert!(parse_dim("../x").is_err());
+    }
+
+    /// Drawing with several threads must give exactly the same picture as one thread.
+    #[test]
+    fn threaded_render_matches_single_thread() {
+        let base = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.testdata/servers");
+        for (w, d) in [("clone-test", Dim::Overworld), ("clone-test", Dim::End), ("live-forge-1.20.1", Dim::Overworld), ("live-neoforge-1.21.1", Dim::Overworld)] {
+            let Some(rd) = region_dir(&base.join(w), "world", d) else { continue };
+            let Some(f) = std::fs::read_dir(&rd).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "mca")).max_by_key(|p| std::fs::metadata(p).map(|m| m.len()).unwrap_or(0)) else { continue };
+            let r = Region::read(&f).unwrap();
+            let t = std::time::Instant::now();
+            let (slow, s1) = render_region_with(&r, d, 1);
+            let t_slow = t.elapsed();
+            let t = std::time::Instant::now();
+            let (fast, s2) = render_region_with(&r, d, 4);
+            let t_fast = t.elapsed();
+            let diff = slow.chunks(4).zip(fast.chunks(4)).filter(|(a, b)| a != b).count();
+            eprintln!("{w} {d:?}: 1 thread {t_slow:?}, 4 threads {t_fast:?}, {diff} pixels differ");
+            assert_eq!(diff, 0, "{w} {d:?}");
+            assert_eq!(s1, s2);
+        }
     }
 
     /// Renders real throwaway test worlds into a temp cache. Never writes to the world.

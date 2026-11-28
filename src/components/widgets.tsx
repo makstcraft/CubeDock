@@ -58,7 +58,8 @@ export function CommandPalette() {
             onKeyDown={(e) => {
               if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => (a + 1) % Math.max(1, list.length)); }
               else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => (a - 1 + list.length) % Math.max(1, list.length)); }
-              else if (e.key === "Enter" && list[active]) run(list[active]);
+              // preventDefault: focus returns to the opener, and the same Enter must not press it again.
+              else if (e.key === "Enter" && list[active]) { e.preventDefault(); run(list[active]); }
               else if (e.key === "Escape") setOpen(false);
               else if (e.key === "Tab") e.preventDefault();
             }} />
