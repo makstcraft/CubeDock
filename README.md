@@ -8,7 +8,8 @@
 
 <img src="docs/screenshots/1-home.png" alt="All servers: one server running, with players, address, TPS, memory and disk" width="49%"> <img src="docs/screenshots/2-create.png" alt="Creating a server: step 1 asks who is playing and suggests choices" width="49%">
 <img src="docs/screenshots/3-overview.png" alt="A running server: health readings and its live console" width="49%"> <img src="docs/screenshots/4-plugins.png" alt="Plugins and mods installed on a server, each with an on and off switch" width="49%">
-<img src="docs/screenshots/5-worlds.png" alt="Worlds: the world seed and pre-generating terrain ahead of time" width="49%">
+<img src="docs/screenshots/5-worlds.png" alt="Worlds: the world seed and pre-generating terrain ahead of time" width="49%"> <img src="docs/screenshots/7-map.png" alt="World map: a top-down view of the explored world" width="49%">
+<img src="docs/screenshots/6-connect.png" alt="How friends join: this PC, same Wi-Fi and internet options, with tunnel and custom domain marked not available yet" width="49%">
 
 ## What it does
 
@@ -18,9 +19,11 @@
 - **Backups and worlds.** Scheduled backups, one-click restore, several worlds per server, and world pre-generation.
 - **Safe updates** of your server software, with a backup and an Undo.
 - **Optimise server.** Adds well-known server-side performance mods (Fabric, Quilt, Forge, NeoForge) and suggests memory for your player limit and PC. Friends don't need to install anything. Settings that change gameplay stay off unless you tick them. Backup first, and Undo removes only what it added.
+- **World map.** See your world from above (Overworld, Nether, End), where players are, their health and inventory, and teleport or message them. A seed map predicts biomes, villages, strongholds and more from the world's seed, clearly marked as predictions. Nothing is shared; the map stays on your PC.
+- **How friends join.** Shows the address for this PC, for people on your Wi-Fi, and your public internet address (hidden until you reveal it, with a warning), plus an invite you can copy with the version and any mods friends need.
 - **Never lose progress by accident.** Servers are saved and stopped properly when you quit, sign out of Windows or update CubeDock.
 
-**Playing with friends:** right now CubeDock gives you the address for players on this PC. It can't yet set up joining for friends on other computers or over the internet (port forwarding, a domain or a tunnel). That is planned.
+**Playing with friends:** CubeDock shows the addresses for this PC, your Wi-Fi and the internet. For friends over the internet you still need to forward the server's port on your router yourself; CubeDock can't open router ports, add firewall rules, or set up a domain or tunnel yet. Bedrock (phone and console) players can't join yet. That is planned.
 
 ## Quick start
 
