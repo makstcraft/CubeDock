@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Pause, Play, Square, Zap } from "lucide-react";
 import { api, api3, api4, errText, fmtBytes, runJob, type PregenView } from "../api";
 import { useApp } from "../state";
-import { Note, Seg } from "./ui";
+import { Explain, Note, Seg } from "./ui";
 import { PregenGraph } from "./PregenGraph";
 import type { Server } from "../data/types";
 
@@ -94,7 +94,7 @@ export function PregenPanel({ s }: { s: Server }) {
   return (
     <section className="panel pregen" aria-labelledby="pregen-h">{head(st)}
       <div className="panel-b stack-16">
-        <p className="muted">Generates terrain ahead of time so exploring doesn’t lag later. <span className="faint">Powered by Chunky (pop4959, GPL-3.0).</span></p>
+        <p className="muted"><Explain>Generates terrain ahead of time so exploring doesn’t lag later. </Explain><span className="faint">Powered by Chunky (pop4959, GPL-3.0).</span></p>
         {!v.supported ? <Note tone="info" title="Not available for this server">{v.reason}</Note>
         : !v.installed ? <div className="row wrap"><button className="btn primary" disabled={!!busy} onClick={install}><Zap size={14} aria-hidden />{busy ?? "Set up pre-generation…"}</button><span className="small muted">Adds Chunky after you confirm. Nothing is installed until then.</span></div>
         : <>
@@ -135,12 +135,13 @@ export function PregenPanel({ s }: { s: Server }) {
               {radiusErr && <span id="pg-r-err" className="small tone-bad">▲ {radiusErr}</span>}</label>}
             <div className="row wrap"><label className="field" style={{ maxWidth: 160 }}><span>Centre X</span><input className="input num" inputMode="numeric" value={cxText} aria-invalid={!!centreErr} aria-describedby="pg-c-hint" onChange={(e) => setCxText(e.target.value)} /></label>
               <label className="field" style={{ maxWidth: 160 }}><span>Centre Z</span><input className="input num" inputMode="numeric" value={czText} aria-invalid={!!centreErr} aria-describedby="pg-c-hint" onChange={(e) => setCzText(e.target.value)} /></label>
-              <span id="pg-c-hint" className={`small ${centreErr ? "tone-bad" : "muted"}`}>{centreErr ? `▲ ${centreErr}` : "0, 0 is the usual world spawn area."}</span></div>
+              {centreErr ? <span id="pg-c-hint" className="small tone-bad">▲ {centreErr}</span> : <Explain><span id="pg-c-hint" className="small muted">0, 0 is the usual world spawn area.</span></Explain>}</div>
             {n > 0 && <p>About <b className="num">{n.toLocaleString()}</b> chunks · <b>estimated</b> disk use {fmtBytes(est[0])}–{fmtBytes(est[1])}{v.free != null ? ` · ${fmtBytes(v.free)} free` : ""}</p>}
             {lowDisk && <Note tone="bad">Not enough free disk space for this size. Choose a smaller size or free some space.</Note>}
-            <div className="row wrap"><button className="btn primary" disabled={!!startBlock || !!busy} aria-describedby={startBlock ? "pg-why" : undefined} onClick={start}><Play size={14} aria-hidden />{busy ?? "Back up and start"}</button>
+            <div className="row wrap"><button className="btn primary" disabled={!!startBlock || !!busy} title={startBlock ?? undefined} aria-describedby={startBlock ? "pg-why" : undefined} onClick={start}><Play size={14} aria-hidden />{busy ?? "Back up and start"}</button>
               {!v.running && <button className="btn" onClick={() => api.start(s.id).catch((e) => toast(errText(e), "bad"))}>Start the server</button>}
-              {startBlock && <span id="pg-why" className="small muted">Why “Back up and start” is off: {startBlock}</span>}</div>
+              {/* Outside Noob mode the reason stays for screen readers and as the button's tooltip. */}
+              {startBlock && <Explain sr><span id="pg-why" className="small muted">Why “Back up and start” is off: {startBlock}</span></Explain>}</div>
           </fieldset>}
         </>}
       </div>

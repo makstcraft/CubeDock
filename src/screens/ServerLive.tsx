@@ -6,7 +6,7 @@ import { RolesPanel } from "../components/RolesPanel";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Archive, Ban, ChevronRight, Crown, File, Folder, Lock, Plus, RefreshCw, RotateCcw, Search, Trash2, UserMinus } from "lucide-react";
 import { useApp } from "../state";
-import { Modal, Note, Term, Tip, Toggle, Tone } from "../components/ui";
+import { Explain, Modal, Note, Term, Tip, Toggle, Tone } from "../components/ui";
 import { checkPending, clearPending, loadPending, notSaved, planChanges, riskyChanges, savedMessage, savePending } from "../settingsSave";
 import { Stepper } from "../components/widgets";
 import { api, api2, errText, fmtBytes, fmtDate, runJob, type BackupItem, type BackupSettings, type ConfigFileRef, type FileNode, type PlayerAction, type PlayerRow, type PropEntry, type Scalar } from "../api";
@@ -70,7 +70,7 @@ export function LivePlayers({ s }: { s: Server }) {
           <input id="add-player" className="input" style={{ maxWidth: 260 }} placeholder="e.g. SamBuilds or .TomOnSwitch" value={raw} disabled={busy} onChange={(e) => { setRaw(e.target.value); setFieldErr(""); }} aria-invalid={!!fieldErr} aria-describedby={fieldErr ? "add-player-err" : "add-player-hint"} />
           <button className="btn primary" type="submit" disabled={busy}>{busy ? <RefreshCw size={13} className="spin" /> : <Plus size={13} />}Add player</button>
         </form>
-        {fieldErr ? <p id="add-player-err" className="small tone-bad" role="alert">▲ {fieldErr}</p> : <p id="add-player-hint" className="hint">Java names: 3–16 letters, numbers or _. Bedrock names start with a dot{data.running ? "; add Bedrock players while the server is stopped" : ""}. Bedrock players can join once Bedrock support is added in a later version.</p>}
+        {fieldErr ? <p id="add-player-err" className="small tone-bad" role="alert">▲ {fieldErr}</p> : <Explain><p id="add-player-hint" className="hint">Java names: 3–16 letters, numbers or _. Bedrock names start with a dot{data.running ? "; add Bedrock players while the server is stopped" : ""}. Bedrock players can join once Bedrock support is added in a later version.</p></Explain>}
         <Tip id="players">Operators (op) can use admin commands like /gamemode. Only make people you trust operators. With the whitelist on, only listed players can join.</Tip>
         <div className="panel"><table className="t">
           <thead><tr><th>Player</th><th>Status</th><th>Role</th><th>On whitelist</th><th style={{ textAlign: "right" }}>Actions</th></tr></thead>
@@ -102,7 +102,7 @@ export function LivePlayers({ s }: { s: Server }) {
         </table></div>
         <p className="small faint">{data.running ? "The server is running, so changes are sent as commands and saved by the server." : "The server is stopped, so the lists are edited directly."} Names are checked with Mojang (Java) or Xbox via GeyserMC (Bedrock).</p>
       </div>
-      <aside className="box stack small"><h3>Who can do what</h3><p className="muted"><b>Whitelist</b>: the guest list. Only these names can join.</p><p className="muted"><b>Operator</b>: a player with admin commands. Give this only to people you trust.</p><p className="muted"><b>Kick</b> removes someone now; they can rejoin. <b>Ban</b> keeps them out.</p></aside>
+      <Explain><aside className="box stack small"><h3>Who can do what</h3><p className="muted"><b>Whitelist</b>: the guest list. Only these names can join.</p><p className="muted"><b>Operator</b>: a player with admin commands. Give this only to people you trust.</p><p className="muted"><b>Kick</b> removes someone now; they can rejoin. <b>Ban</b> keeps them out.</p></aside></Explain>
     </div>
     <RolesPanel s={s} names={(data.rows ?? []).map((p) => p.name)} />
     <StatsPanel s={s} />
@@ -366,14 +366,14 @@ export function LiveBackups({ s }: { s: Server }) {
       <aside className="panel"><div className="panel-h"><h3>Automatic backups</h3></div><div className="panel-b stack-12">
         {set && <>
           <div className="row"><Toggle on={set.scheduled} onChange={(b) => saveSet({ ...set, scheduled: b })} label="Scheduled backups" /><b>Every</b><select className="input" style={{ width: 90 }} aria-label="Hours between backups" value={set.everyHours} onChange={(e) => saveSet({ ...set, everyHours: +e.target.value })}>{[1, 3, 6, 12, 24].map((h) => <option key={h} value={h}>{h} h</option>)}</select></div>
-          <label className="field"><span>Keep scheduled</span><select className="input" value={set.keep} onChange={(e) => saveSet({ ...set, keep: +e.target.value })}>{[...new Set([5, 10, 20, set.keep])].sort((a, b) => a - b).map((k) => <option key={k} value={k}>{k}</option>)}</select><span className="hint">Older scheduled backups are removed.</span></label>
-          <label className="field"><span>Keep automatic</span><select className="input" value={set.keepAuto} onChange={(e) => saveSet({ ...set, keepAuto: +e.target.value })}>{[...new Set([3, 5, 10, 20, set.keepAuto])].sort((a, b) => a - b).map((k) => <option key={k} value={k}>{k}</option>)}</select><span className="hint">Backups made before changes. {set.autoCleanupOk ? "Older ones are removed after each new backup." : "Nothing is removed until you approve the first cleanup."} Manual backups and the newest good backup always stay.</span></label>
+          <label className="field"><span>Keep scheduled</span><select className="input" value={set.keep} onChange={(e) => saveSet({ ...set, keep: +e.target.value })}>{[...new Set([5, 10, 20, set.keep])].sort((a, b) => a - b).map((k) => <option key={k} value={k}>{k}</option>)}</select><Explain><span className="hint">Older scheduled backups are removed.</span></Explain></label>
+          <label className="field"><span>Keep automatic</span><select className="input" value={set.keepAuto} onChange={(e) => saveSet({ ...set, keepAuto: +e.target.value })}>{[...new Set([3, 5, 10, 20, set.keepAuto])].sort((a, b) => a - b).map((k) => <option key={k} value={k}>{k}</option>)}</select><Explain><span className="hint">Backups made before changes. {set.autoCleanupOk ? "Older ones are removed after each new backup." : "Nothing is removed until you approve the first cleanup."} Manual backups and the newest good backup always stay.</span></Explain></label>
           <p className="eyebrow">Always back up before</p>
           <label className="check"><input type="checkbox" checked={set.beforeUpdate} onChange={(e) => saveSet({ ...set, beforeUpdate: e.target.checked })} />Updates</label>
           <label className="check"><input type="checkbox" checked={set.beforeMods} onChange={(e) => saveSet({ ...set, beforeMods: e.target.checked })} />Mod or plugin changes</label>
           <label className="check"><input type="checkbox" checked={set.beforeConfig} onChange={(e) => saveSet({ ...set, beforeConfig: e.target.checked })} />Config edits</label>
           {set.lastScheduled && <p className="small faint">Last scheduled backup: {fmtDate(set.lastScheduled)}</p>}
-          <p className="small faint">Scheduled backups run while CubeDock is open.</p>
+          <Explain><p className="small faint">Scheduled backups run while CubeDock is open.</p></Explain>
         </>}
       </div></aside>
     </div>

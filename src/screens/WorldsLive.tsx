@@ -5,7 +5,7 @@ import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialo
 import { api, api2, api4, errText, fmtBytes, fmtDate, runJob, type WorldsView } from "../api";
 import { loadSeed, parseSeed, saveSeed, type KnownSeed } from "../seed";
 import { useApp } from "../state";
-import { CopyBtn, Note, Tip, Tone } from "../components/ui";
+import { CopyBtn, Explain, Note, Tip, Tone } from "../components/ui";
 import type { Server } from "../data/types";
 import { PregenPanel } from "../components/PregenPanel";
 
@@ -144,9 +144,9 @@ function WorldSeed({ s, world }: { s: Server; world: string }) {
             <span className="small muted">Reported by the server {fmtDate(Math.floor(known.at / 1000))}.</span></div>
           : state === "asking" ? <p className="muted" role="status">Asking the server for the seed…</p>
           : state === "noanswer" ? <Note tone="warn">The server didn’t report its seed. Some modded servers hide the <span className="mono">seed</span> command. Try again after the next start.</Note>
-          : <p className="muted">Not known yet. {running ? "" : "Start the server once and the app reads the seed from it (the server reports it with its seed command)."}</p>}
+          : <p className="muted">Not known yet.<Explain>{running ? "" : " Start the server once and the app reads the seed from it (the server reports it with its seed command)."}</Explain></p>}
         {!known && asked && <p className="small muted">Seed asked for in setup: <span className="mono">{asked}</span>. It is shown above once the server confirms it.</p>}
-        <p className="small muted">Changing the seed doesn’t change a world that already exists. To play on another seed, use “New world…” above: this world is kept.</p>
+        <Explain><p className="small muted">Changing the seed doesn’t change a world that already exists. To play on another seed, use “New world…” above: this world is kept.</p></Explain>
       </div></section>
   );
 }

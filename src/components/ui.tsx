@@ -176,6 +176,17 @@ export function Later({ what, phase, children }: { what: string; phase: string; 
 export const LaterTag = () => <span className="tag" title="Coming in a later version">Later</span>;
 
 /** Noob mode tip: short, dismissible, shown only when Noob mode is on in Settings. */
+/** True when Noob mode (extra explanations) is on in Settings. */
+export function useNoob() { const { settings } = useApp(); return !!settings?.noobMode; }
+
+/** Explanation text shown only in Noob mode. With `sr`, screen readers still get it when hidden
+ *  (for text summaries that stand in for a graph). */
+export function Explain({ children, sr }: { children: ReactNode; sr?: boolean }) {
+  const noob = useNoob();
+  if (noob) return <>{children}</>;
+  return sr ? <div className="sr-only">{children}</div> : null;
+}
+
 export function Tip({ id, children }: { id: string; children: ReactNode }) {
   const { settings, saveSettings, toast } = useApp();
   if (!settings?.noobMode || settings.dismissedTips.includes(id)) return null;

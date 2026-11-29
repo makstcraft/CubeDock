@@ -5,7 +5,7 @@
 // the window is narrow. Every mark has a glyph and a word, not only a colour, and the same
 // facts are available as text and as a table for screen readers and keyboard users.
 import { useEffect, useRef, useState } from "react";
-import { Seg } from "./ui";
+import { Explain, Seg } from "./ui";
 
 export interface PgSample { t: number; pct: number; chunks: number; rate: number | null }
 export interface PgMark { t: number; kind: string }
@@ -115,7 +115,8 @@ export function PregenGraph({ samples, marks, now, live }: { samples: PgSample[]
         <li><span className="pg-key nodata" aria-hidden />No data (paused, server off or no reports)</li>
         {shownMarks.map((m, i) => <li key={i}><span className="pg-glyph" aria-hidden>{MARK_GLYPH[m.kind] ?? "•"}</span>{MARK_LABEL[m.kind]} at {dur(m.t - t0)}</li>)}
       </ul>
-      <p className="small muted pg-sum">{summary}</p>
+      {/* The same summary is in the graph's label for screen readers. */}
+      <Explain><p className="small muted pg-sum">{summary}</p></Explain>
       <details className="pg-table"><summary>Show the latest reports as a table</summary>
         <table className="t"><caption className="sr-only">Latest Chunky progress reports, newest first</caption>
           <thead><tr><th scope="col">Time since start</th><th scope="col" className="num">Done</th><th scope="col" className="num">Chunks</th><th scope="col" className="num">Speed</th></tr></thead>

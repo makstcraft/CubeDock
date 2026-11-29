@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BarChart3 } from "lucide-react";
 import { api8, errText, type StatsView } from "../api";
 import { useApp } from "../state";
-import { Note, Toggle } from "./ui";
+import { Explain, Note, Toggle } from "./ui";
 import type { Server } from "../data/types";
 
 const NA = "Not available";
@@ -41,7 +41,7 @@ export function StatsPanel({ s }: { s: Server }) {
   return (
     <section className="panel"><div className="panel-h"><h3>Player stats</h3><BarChart3 size={14} /></div>
       <div className="panel-b stack-12">
-        <p className="small muted">“Seen by the app” counts joins and leaves since {v.trackingSince ? when(v.trackingSince) : "the first join the app sees"}. “From Minecraft” is the game’s own record, updated when the server saves{v.worldFiles ? "" : " (none yet for this world)"}.</p>
+        <Explain><p className="small muted">“Seen by the app” counts joins and leaves since {v.trackingSince ? when(v.trackingSince) : "the first join the app sees"}. “From Minecraft” is the game’s own record, updated when the server saves{v.worldFiles ? "" : " (none yet for this world)"}.</p></Explain>
         {rows.length === 0 ? <div className="empty"><p>No player has joined yet.</p></div> : <>
           <div className="stats-wrap"><table className="t stats-t">
             <caption className="sr-only">Players. Choose a column heading to sort.</caption>
