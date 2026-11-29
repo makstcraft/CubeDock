@@ -192,6 +192,22 @@ export interface MapRegion { x: number; z: number; bytes: number; cached: boolea
 export interface MapRegions { world: string; dim: MapDim; hasTerrain: boolean; regions: MapRegion[]; cacheBytes: number; netherSliceY: number }
 export interface TileStats { chunks: number; missing: number; unreadable: number; tooOld: number; unsupported: number; unknownBlocks: [string, number][] }
 export interface MapTile { x: number; z: number; pngBase64: string; fromCache: boolean; meta: { version: number; renderedAt: number; stats: TileStats } }
+export interface SeedStructureKind { key: string; label: string; dim: MapDim; status: "checked" | "uncertain" | "off"; note: string | null }
+export interface SeedInfo {
+  blocked: string | null; seed: string | null; version: string; checked: boolean; cautions: string[]; structures: SeedStructureKind[];
+  world: { seed: number | null; structures: boolean; dims: { dim: MapDim; supported: boolean; largeBiomes: boolean; note: string | null }[]; extraDatapacks: string[] };
+}
+export interface SeedFound { key: string; label: string; x: number; z: number }
+/** Seed prediction (Phase 3F). Everything returned is a prediction. */
+export const apiSeed = {
+  info: (id: string) => invoke<SeedInfo>("seed_info", { id }),
+  biomes: (id: string, dim: MapDim, rx: number, rz: number) => invoke<{ pngBase64: string; cells: number; names: [number, string][] }>("seed_biomes", { id, dim, rx, rz }),
+  biomeAt: (id: string, dim: MapDim, x: number, z: number) => invoke<string | null>("seed_biome_at", { id, dim, x, z }),
+  structures: (id: string, dim: MapDim, kinds: string[], x0: number, z0: number, x1: number, z1: number) => invoke<SeedFound[]>("seed_structures", { id, dim, kinds, x0, z0, x1, z1 }),
+  nearest: (id: string, kindKey: string, x: number, z: number) => invoke<SeedFound | null>("seed_nearest", { id, kindKey, x, z, max: null }),
+  landmarks: (id: string) => invoke<{ spawn: [number, number] | null; strongholds: [number, number][] }>("seed_landmarks", { id }),
+  slime: (id: string, cx0: number, cz0: number, cx1: number, cz1: number) => invoke<[number, number][]>("seed_slime", { id, cx0, cz0, cx1, cz1 }),
+};
 export interface LivePos { name: string; pos: [number, number, number] | null; dim: string | null; atMs: number }
 export interface OfflinePlayer { uuid: string; name: string | null; pos: [number, number, number] | null; dim: string | null; lastSeen: number | null; lastSeenSource: "app" | "file" }
 export interface MapPlayers { running: boolean; online: LivePos[]; notPollable: string[]; offline: OfflinePlayer[]; unreadableFiles: number }

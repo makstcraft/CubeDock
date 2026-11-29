@@ -50,6 +50,23 @@
 .map-card-dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
 .map-card-dl dt { color: var(--text-2); }
 .map-card-dl dd { margin: 0; }
+/* Seed prediction: solid = matched the real game on this version, dashed = may not be there. */
+.seed-mark { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 3px; pointer-events: auto; cursor: default; white-space: nowrap; }
+.seed-mark.inline { position: static; transform: none; display: inline-flex; vertical-align: middle; }
+.seed-mark-g { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; font-size: 12px; font-weight: 700;
+  background: var(--card); color: var(--text); border: 2px solid var(--accent); }
+.seed-mark.uncertain .seed-mark-g { border-style: dashed; border-color: var(--warn); }
+.seed-mark.hl .seed-mark-g { outline: 2px solid var(--text); outline-offset: 2px; }
+.seed-mark.spawn .seed-mark-g { border-color: var(--info); }
+.seed-mark-l { font-size: 12px; padding: 0 4px; border-radius: 3px; background: var(--card); color: var(--text); }
+.seed-slime { position: absolute; background: color-mix(in srgb, var(--ok) 35%, transparent); outline: 1px solid color-mix(in srgb, var(--ok) 70%, transparent); outline-offset: -1px; pointer-events: none; }
+.seed-filter { position: relative; }
+.seed-filter > summary { list-style: none; }
+.seed-filter > summary::-webkit-details-marker { display: none; }
+.seed-filter-menu { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 280px; max-height: 340px; overflow: auto; padding: 10px; display: grid; gap: 6px;
+  background: var(--card); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+.map-tools .small { white-space: nowrap; }
+.seed-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .map-zoom { min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
 .map-tools { gap: 16px; }
 .map-go { gap: 6px; flex-wrap: wrap; }

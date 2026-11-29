@@ -300,6 +300,9 @@ fn context(st: &crate::state::AppState, id: &str) -> Result<(SeedInfo, Option<Ct
     let checked_with = mc.and_then(|m| CHECKED.iter().find(|c| c.0 == m)).map(|c| c.1);
     let mut info = SeedInfo { blocked: None, seed: None, version: i.mc_version.clone(), checked: checked_with.is_some(), world: WorldGen::default(), cautions: vec![], structures };
     if i.software == "Velocity" { info.blocked = Some("Velocity is a proxy and has no world.".into()); return Ok((info, None)); }
+    // The seed is shown (Worlds tab) even where prediction is off.
+    let level0 = crate::commands4::level_name(&dir);
+    if crate::worlds::valid_name(&level0) { info.seed = world_settings(&dir, &level0).seed.map(|s| s.to_string()); }
     let (Some(mc), Some(with)) = (mc, checked_with) else {
         info.blocked = Some(format!("Seed prediction has been checked against the real game for Minecraft 1.20.x, 1.21–1.21.1 and 26.3 only. This server runs {}, so it’s off rather than possibly wrong.", i.mc_version));
         return Ok((info, None));

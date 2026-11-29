@@ -4,7 +4,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Copy, Crosshair, Info, MapPin, Minus, Navigation, Pencil, Plus, Trash2, User } from "lucide-react";
 import { MapPlayerPanel } from "../components/MapPlayerPanel";
-import { apiMap, errText, fmtBytes, type MapDim, type MapPlayers, type MapRegions, type TileStats } from "../api";
+import { SeedMarks, SeedTiles, SeedTools, useSeedLayer } from "../components/SeedLayer";
+import { apiMap, apiSeed, errText, fmtBytes, type MapDim, type MapPlayers, type MapRegions, type TileStats } from "../api";
 import { ago, cleanPinName, loadPins, marksIn, parseCoords, playerMarks, REGION, savePins, scaleOf, toScreen, toWorld, visibleRegions, zoomAt, ZOOMS, type Pin, type PlayerMark, type View } from "../mapView";
 import { useApp } from "../state";
 import { Modal, Note, Seg } from "../components/ui";
@@ -30,6 +31,10 @@ export function MapLive({ s }: { s: Server }) {
   const [pins, setPins] = useState<Pin[]>([]);
   const [pinEdit, setPinEdit] = useState<{ pin?: Pin; x: number; z: number; name: string } | null>(null);
   const [about, setAbout] = useState(false);
+  const [mode, setMode] = useState<"world" | "seed">("world");
+  const [nearKind, setNearKind] = useState("village");
+  const [hl, setHl] = useState<string | null>(null);
+  const [biomeHere, setBiomeHere] = useState<string | null>(null);
   const [people, setPeople] = useState<MapPlayers | null>(null);
   const [peopleErr, setPeopleErr] = useState("");
   const [sel, setSel] = useState<string | null>(null);
@@ -82,8 +87,8 @@ export function MapLive({ s }: { s: Server }) {
 
   const have = useMemo(() => new Map(info?.regions.map((r) => [`${r.x},${r.z}`, r.cached]) ?? []), [info]);
   // Visible tiles, saved pictures first (they appear at once), then nearest the centre.
-  const wanted = useMemo(() => visibleRegions(view, size.w, size.h).filter(([x, z]) => have.has(`${x},${z}`))
-    .sort((a, b) => Number(!have.get(`${a[0]},${a[1]}`)) - Number(!have.get(`${b[0]},${b[1]}`))), [view, size, have]);
+  const wanted = useMemo(() => mode === "seed" ? [] : visibleRegions(view, size.w, size.h).filter(([x, z]) => have.has(`${x},${z}`))
+    .sort((a, b) => Number(!have.get(`${a[0]},${a[1]}`)) - Number(!have.get(`${b[0]},${b[1]}`))), [view, size, have, mode]);
 
   const inflight = useRef(0);
   useEffect(() => {
@@ -106,6 +111,30 @@ export function MapLive({ s }: { s: Server }) {
   }, [wanted, tiles, s.id, dim]);
 
   const scale = scaleOf(view);
+  const seedL = useSeedLayer(s.id, dim, view, size.w, size.h, mode === "seed");
+  // Predicted biome under the pointer (seed mode), asked at most every 300 ms.
+  const hoverKey = hover && mode === "seed" && seedL.usable ? `${hover.x >> 3},${hover.z >> 3}` : "";
+  useEffect(() => {
+    if (!hoverKey || !hover) { setBiomeHere(null); return; }
+    const t = setTimeout(() => apiSeed.biomeAt(s.id, dim, hover.x, hover.z).then(setBiomeHere).catch(() => setBiomeHere(null)), 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hoverKey, dim, s.id]);
+  const findNearest = async () => {
+    const k = seedL.info?.structures.find((x) => x.key === nearKind);
+    if (!k) return;
+    const from = { x: Math.floor(view.cx), z: Math.floor(view.cz) };
+    try {
+      const f = await apiSeed.nearest(s.id, nearKind, from.x, from.z);
+      if (!f) { toast(`No ${k.label.toLowerCase()} predicted within 10,000 blocks.`, "info"); return; }
+      if (k.dim !== dim) { pending.current = { x: f.x, z: f.z }; setDim(k.dim); } else goTo(f.x, f.z, `${f.label} (predicted)`);
+      setHl(`${f.key}:${f.x},${f.z}`);
+      if (!seedL.kinds.has(f.key)) seedL.setKinds(new Set([...seedL.kinds, f.key]));
+      const d = Math.round(Math.hypot(f.x - from.x, f.z - from.z));
+      setAnnounce(`Nearest ${f.label.toLowerCase()} (predicted): X ${f.x}, Z ${f.z}, ${d.toLocaleString()} blocks away${k.status === "uncertain" ? ". It may not be there." : "."}`);
+      toast(`${f.label} predicted at X ${f.x}, Z ${f.z} (${d.toLocaleString()} blocks)`);
+    } catch (e) { toast(errText(e), "bad"); }
+  };
   const pan = (dx: number, dy: number) => setView((v) => ({ ...v, cx: v.cx + dx / scaleOf(v), cz: v.cz + dy / scaleOf(v) }));
   const zoom = (step: number, sx?: number, sy?: number) => setView((v) => {
     const n = zoomAt(v, size.w, size.h, step, sx, sy);
@@ -229,13 +258,16 @@ export function MapLive({ s }: { s: Server }) {
   const head = (
     <div className="spread" style={{ flexWrap: "wrap", gap: 12 }}>
       <div><h2>World map</h2><p className="small muted">Drawn from the world saved on this PC{info ? ` (“${info.world}”)` : ""}. It only reads the world files and is never shared.</p></div>
-      <Seg label="Dimension" value={dim} onChange={setDim} options={(["overworld", "nether", "end"] as MapDim[]).map((v) => ({ v, l: DIM_LABEL[v] }))} />
+      <div className="row wrap" style={{ gap: 8 }}>
+        <Seg label="What the map shows" value={mode} onChange={(m) => { setMode(m); setAnnounce(m === "seed" ? "Showing the seed prediction" : "Showing the explored world"); }} options={[{ v: "world", l: "Explored world" }, { v: "seed", l: "Seed prediction" }]} />
+        <Seg label="Dimension" value={dim} onChange={setDim} options={(["overworld", "nether", "end"] as MapDim[]).map((v) => ({ v, l: DIM_LABEL[v] }))} />
+      </div>
     </div>
   );
 
-  if (err) return <div className="stack-16" style={{ maxWidth: 1100 }}>{head}<Note tone="bad" title="Couldn’t read the map">{err}</Note></div>;
+  if (err && mode === "world") return <div className="stack-16" style={{ maxWidth: 1100 }}>{head}<Note tone="bad" title="Couldn’t read the map">{err}</Note></div>;
   if (!info) return <div className="stack-16" style={{ maxWidth: 1100 }}>{head}<div className="skeleton" style={{ height: 420 }} /></div>;
-  if (!info.hasTerrain) return <div className="stack-16" style={{ maxWidth: 1100 }}>{head}
+  if (!info.hasTerrain && mode === "world") return <div className="stack-16" style={{ maxWidth: 1100 }}>{head}
     <div className="empty"><h3>Nothing to draw yet</h3><p style={{ maxWidth: 520 }}>{dim === "overworld" ? "The world hasn’t been saved yet. Start the server once and the map appears here." : `No one has visited ${DIM_LABEL[dim]} yet, so it has no saved terrain. It appears once a player goes there.`}</p></div></div>;
 
   const summary = <>
@@ -250,6 +282,13 @@ export function MapLive({ s }: { s: Server }) {
     {people && people.unreadableFiles > 0 && <p>◆ {people.unreadableFiles} player file{people.unreadableFiles === 1 ? "" : "s"} couldn’t be read.</p>}
     {peopleErr && <p className="tone-bad">▲ Couldn’t read players: {peopleErr}</p>}
     {people && people.online.length > 0 && <p className="muted">Online positions come from the running server, asked every few seconds. Offline positions are where each player was when the server last saved their file.</p>}
+    {mode === "seed" && seedL.info && <>
+      <p><b>Seed prediction</b>{seedL.info.seed ? <> for seed <span className="mono">{seedL.info.seed}</span></> : null} (Minecraft {seedL.info.version}). These are predictions from the seed, made by cubiomes (MIT), not the real world.</p>
+      {seedL.why && <p className="tone-warn">◆ {seedL.why}</p>}
+      {seedL.info.cautions.map((c) => <p key={c}>◆ {c}</p>)}
+      {seedL.found.length > 0 && <p>Predicted here: {seedL.found.slice(0, 20).map((f) => `${f.label} at X ${f.x}, Z ${f.z}`).join("; ")}{seedL.found.length > 20 ? ` and ${seedL.found.length - 20} more` : ""}.</p>}
+      {dim === "overworld" && seedL.spawn && <p>Predicted world spawn: X {seedL.spawn[0]}, Z {seedL.spawn[1]} (can be a few blocks off). Nearest strongholds: {seedL.strongholds.slice(0, 3).map(([x, z]) => `X ${x}, Z ${z}`).join("; ")}.</p>}
+    </>}
     {pins.length > 0 && <p>{pins.length} pin{pins.length === 1 ? "" : "s"}: {pins.map((p) => `${p.name} (X ${p.x}, Z ${p.z})`).join("; ")}.</p>}
   </>;
 
@@ -271,6 +310,7 @@ export function MapLive({ s }: { s: Server }) {
         </form>
       </div>
       {goErr && <p id="map-go-err" className="small tone-bad">▲ {goErr}</p>}
+      {mode === "seed" && <SeedTools L={seedL} dim={dim} nearKind={nearKind} setNearKind={setNearKind} onFind={findNearest} scale={scale} onAbout={() => setAbout(true)} />}
 
       <div ref={boxRef} className="map-view" tabIndex={0} role="application"
         aria-label={`Map of ${DIM_LABEL[dim]}. Centre X ${Math.floor(view.cx)}, Z ${Math.floor(view.cz)}. Arrow keys move, Shift moves further, plus and minus zoom, Home goes to 0, 0, Shift+F10 opens the menu.`}
@@ -285,7 +325,9 @@ export function MapLive({ s }: { s: Server }) {
           const s0 = scaleOf(d.v); setView({ ...d.v, cx: d.v.cx - (e.clientX - d.x) / s0, cz: d.v.cz - (e.clientY - d.y) / s0 });
         }}
         onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }} onPointerLeave={() => setHover(null)}>
-        {info.regions.map((r) => {
+        {mode === "seed" && <SeedTiles L={seedL} view={view} w={size.w} h={size.h} />}
+        {mode === "seed" && <SeedMarks L={seedL} view={view} w={size.w} h={size.h} dim={dim} highlight={hl} />}
+        {mode === "world" && info.regions.map((r) => {
           const t = tiles[`${r.x},${r.z}`];
           const { sx, sy } = toScreen(view, size.w, size.h, r.x * REGION, r.z * REGION);
           const px = REGION * scale;
@@ -307,7 +349,7 @@ export function MapLive({ s }: { s: Server }) {
         <span className="map-cross" aria-hidden />
       </div>
       <div className="spread small" style={{ flexWrap: "wrap", gap: 8 }}>
-        <span className="mono">{hover ? `X ${hover.x}, Z ${hover.z}` : `Centre X ${Math.floor(view.cx)}, Z ${Math.floor(view.cz)}`}</span>
+        <span className="mono">{hover ? `X ${hover.x}, Z ${hover.z}` : `Centre X ${Math.floor(view.cx)}, Z ${Math.floor(view.cz)}`}{hover && biomeHere ? <span className="muted"> · {biomeHere.replace(/_/g, " ")} (predicted)</span> : null}</span>
         <span className="muted row" style={{ gap: 8 }}>
           {people && <span>{people.online.length} online · {people.offline.length} offline</span>}
           {drawing ? <span role="status">Drawing… {done.length} of {wanted.length || info.regions.length}</span> : <span>Right-click for players, pins and coordinates</span>}

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, FolderInput, Globe, RotateCcw, Upload } from "lucide-react";
 import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
-import { api, api2, api4, errText, fmtBytes, fmtDate, runJob, type WorldsView } from "../api";
+import { api, api2, api4, apiSeed, errText, fmtBytes, fmtDate, runJob, type WorldsView } from "../api";
 import { loadSeed, parseSeed, saveSeed, type KnownSeed } from "../seed";
 import { useApp } from "../state";
 import { CopyBtn, Explain, Note, Tip, Tone } from "../components/ui";
@@ -116,6 +116,9 @@ function WorldSeed({ s, world }: { s: Server; world: string }) {
   const running = s.status === "running";
   useEffect(() => { setKnown(loadSeed(s.id, world)); sent.current = false; }, [s.id, world]);
   useEffect(() => { api2.propsGet(s.id).then((p) => setAsked(p.entries.find((e) => e.key === "level-seed")?.value.trim() || null)).catch(() => {}); }, [s.id]);
+  // The seed saved in the world's own files (works while stopped; the world must exist).
+  const [fromFiles, setFromFiles] = useState<string | null>(null);
+  useEffect(() => { apiSeed.info(s.id).then((i) => setFromFiles(i.seed)).catch(() => setFromFiles(null)); }, [s.id, world, s.status]);
   useEffect(() => {
     let alive = true;
     const found = (seed: string) => { saveSeed(s.id, world, seed); if (alive) { setKnown(loadSeed(s.id, world)); setState("idle"); } };
@@ -140,7 +143,9 @@ function WorldSeed({ s, world }: { s: Server; world: string }) {
   return (
     <section className="panel" aria-labelledby="seed-h"><div className="panel-h"><h3 id="seed-h">World seed</h3><span className="small muted">{world}</span></div>
       <div className="panel-b stack-12">
-        {known ? <div className="row wrap"><span className="mono" style={{ fontSize: 16 }}>{known.seed}</span><CopyBtn text={known.seed} label="Copy seed" small={false} />
+        {!known && fromFiles ? <div className="row wrap"><span className="mono" style={{ fontSize: 16 }}>{fromFiles}</span><CopyBtn text={fromFiles} label="Copy seed" small={false} />
+            <span className="small muted">From the world’s saved files.</span></div>
+          : known ? <div className="row wrap"><span className="mono" style={{ fontSize: 16 }}>{known.seed}</span><CopyBtn text={known.seed} label="Copy seed" small={false} />
             <span className="small muted">Reported by the server {fmtDate(Math.floor(known.at / 1000))}.</span></div>
           : state === "asking" ? <p className="muted" role="status">Asking the server for the seed…</p>
           : state === "noanswer" ? <Note tone="warn">The server didn’t report its seed. Some modded servers hide the <span className="mono">seed</span> command. Try again after the next start.</Note>
