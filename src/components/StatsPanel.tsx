@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BarChart3 } from "lucide-react";
 import { api8, errText, type StatsView } from "../api";
 import { useApp } from "../state";
-import { Explain, Note, Toggle } from "./ui";
+import { Explain, Line, Note, Toggle, useNoob } from "./ui";
 import type { Server } from "../data/types";
 
 const NA = "Not available";
@@ -16,6 +16,7 @@ type SortKey = "name" | "seen" | "time" | "deaths" | "mined";
 
 export function StatsPanel({ s }: { s: Server }) {
   const { toast, confirm } = useApp();
+  const noob = useNoob();
   const [v, setV] = useState<StatsView | null>(null);
   const [loadErr, setLoadErr] = useState("");
   const [sort, setSort] = useState<SortKey>("seen");
@@ -42,7 +43,7 @@ export function StatsPanel({ s }: { s: Server }) {
     <section className="panel"><div className="panel-h"><h3>Player stats</h3><BarChart3 size={14} /></div>
       <div className="panel-b stack-12">
         <Explain><p className="small muted">“Seen by the app” counts joins and leaves since {v.trackingSince ? when(v.trackingSince) : "the first join the app sees"}. “From Minecraft” is the game’s own record, updated when the server saves{v.worldFiles ? "" : " (none yet for this world)"}.</p></Explain>
-        {rows.length === 0 ? <div className="empty"><p>No player has joined yet.</p></div> : <>
+        {rows.length === 0 ? <p className="small muted" style={{ margin: 0 }}>No player has joined yet.</p> : <>
           <div className="stats-wrap"><table className="t stats-t">
             <caption className="sr-only">Players. Choose a column heading to sort.</caption>
             <colgroup><col style={{ width: "26%" }} /><col style={{ width: "12%" }} /><col style={{ width: "18%" }} /><col style={{ width: "13%" }} /><col style={{ width: "10%" }} /><col style={{ width: "13%" }} /><col style={{ width: "8%" }} /></colgroup>
@@ -56,7 +57,7 @@ export function StatsPanel({ s }: { s: Server }) {
               <td data-h="Play time" className="num">{dur(r.game?.playSecs ?? r.tracked?.playSecs)}</td><td data-h="Deaths" className="num">{num(r.game?.deaths)}</td><td data-h="Blocks mined" className="num">{num(r.game?.mined)}</td>
               <td style={{ textAlign: "right" }}><button className="btn ghost sm" aria-expanded={open === r.name} onClick={() => setOpen(open === r.name ? null : r.name)}>{open === r.name ? "Close" : "Details"}<span className="sr-only"> for {r.name}</span></button></td></tr>)}
             </tbody></table></div>
-          {rows.some((r) => !r.online && !r.tracked?.lastSeen) && <p className="small muted">“Not tracked”: the app records last seen only for joins it sees itself{v.trackingSince ? ` (since ${when(v.trackingSince)})` : ""}. Minecraft’s own files keep play time but no last-seen date, so none is shown.</p>}
+          {rows.some((r) => !r.online && !r.tracked?.lastSeen) && noob && <p className="small muted">“Not tracked”: the app records last seen only for joins it sees itself{v.trackingSince ? ` (since ${when(v.trackingSince)})` : ""}. Minecraft’s own files keep play time but no last-seen date, so none is shown.</p>}
         </>}
         {sel && <div className="box stack small">
           <b>{sel.name}</b>
@@ -71,12 +72,12 @@ export function StatsPanel({ s }: { s: Server }) {
         </div>}
         {v.rows.some((r) => r.tracked) && <div><button className="btn ghost sm" onClick={() => confirm({ title: "Delete all tracked player data?", danger: true, action: "Delete all", body: <p>Removes every join history and time online the app recorded for this server, and restarts tracking. Minecraft’s own statistics aren’t changed.</p>, onConfirm: () => api8.del(s.id, null).then(load) })}>Delete all tracked data</button></div>}
         <hr />
-        <div className="spread"><div><b>In-game /stats</b><div className="small muted">Players see their own stats in chat.</div></div>
+        <div className="spread" style={{ maxWidth: 640 }}><div><b>In-game /stats</b><div className="small muted">Players see their stats in chat.</div></div>
           {v.companionSupported && (v.companionInstalled
             ? <span className="small">{v.companionCurrent ? "Added" : "Added (an update is available)"}{!v.companionCurrent && <button className="btn sm" disabled={busy || s.status !== "stopped"} onClick={install}>Update</button>}</span>
             : <button className="btn sm primary" disabled={busy} onClick={install}>Add /stats…</button>)}</div>
-        {!v.companionSupported && <Note tone="info" title="Not available for this server">{v.companionReason}</Note>}
-        {v.companionInstalled && <div className="spread"><span className="small">Let players see other players’ stats (<span className="mono">/stats name</span>)</span>
+        {!v.companionSupported && <Line tone="info">Not available for this server: {v.companionReason}</Line>}
+        {v.companionInstalled && <div className="spread" style={{ maxWidth: 640 }}><span className="small">Let players see other players’ stats (<span className="mono">/stats name</span>)</span>
           <Toggle on={v.allowOthers} onChange={(b) => api8.others(s.id, b).then(load).catch((e) => toast(errText(e), "bad"))} label="Allow viewing others" /></div>}
       </div>
     </section>

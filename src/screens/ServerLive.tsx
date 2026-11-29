@@ -6,7 +6,7 @@ import { RolesPanel } from "../components/RolesPanel";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Archive, Ban, ChevronRight, Crown, File, Folder, Lock, Plus, RefreshCw, RotateCcw, Search, Trash2, UserMinus } from "lucide-react";
 import { useApp } from "../state";
-import { Explain, Modal, Note, Term, Tip, Toggle, Tone } from "../components/ui";
+import { Explain, Line, Modal, Note, Term, Tip, Toggle, Tone } from "../components/ui";
 import { checkPending, clearPending, loadPending, notSaved, planChanges, riskyChanges, savedMessage, savePending } from "../settingsSave";
 import { Stepper } from "../components/widgets";
 import { api, api2, errText, fmtBytes, fmtDate, runJob, type BackupItem, type BackupSettings, type ConfigFileRef, type FileNode, type PlayerAction, type PlayerRow, type PropEntry, type Scalar } from "../api";
@@ -54,9 +54,8 @@ export function LivePlayers({ s }: { s: Server }) {
     <div className="stack-16">
     <div className="split">
       <div className="stack-16">
-        <div className="spread"><div className="row"><Toggle on={wl} onChange={(b) => api2.whitelistSet(s.id, b).then(() => { toast(b ? "Whitelist on" : "Whitelist off"); reload(); }).catch((e) => toast(errText(e), "bad"))} label="Whitelist" /><div><b>Whitelist {wl ? "on" : "off"}</b><div className="small faint">{wl ? "Only people on this list can join." : "Anyone with the address can join."}</div></div></div></div>
-        {!wl && <Note tone="warn">With the whitelist off, anyone who finds your address can join and break things.</Note>}
-        {!data.onlineMode && <Note tone="warn" title="Account checks are off (offline mode)">Names aren’t checked with Mojang, so anyone could join with any name. Players are added by name only.</Note>}
+        <div className="spread"><div className="row"><Toggle on={wl} onChange={(b) => api2.whitelistSet(s.id, b).then(() => { toast(b ? "Whitelist on" : "Whitelist off"); reload(); }).catch((e) => toast(errText(e), "bad"))} label="Whitelist" /><div><b>Whitelist {wl ? "on" : "off"}</b>{wl ? <div className="small faint">Only people on this list can join.</div> : <Line tone="warn">Anyone with your address can join.</Line>}</div></div></div>
+        {!data.onlineMode && <Line tone="warn">Account checks off: anyone can join with any name, even yours.</Line>}
         <form className="row" onSubmit={async (e) => {
           e.preventDefault();
           const name = raw.trim().replace(/^@/, "");
@@ -100,7 +99,7 @@ export function LivePlayers({ s }: { s: Server }) {
           {list.length === 0 && <tr><td colSpan={5}><div className="empty"><p>No players yet. Add the people who should be able to join.</p></div></td></tr>}
           </tbody>
         </table></div>
-        <p className="small faint">{data.running ? "The server is running, so changes are sent as commands and saved by the server." : "The server is stopped, so the lists are edited directly."} Names are checked with Mojang (Java) or Xbox via GeyserMC (Bedrock).</p>
+        <Explain><p className="small faint">{data.running ? "Changes are sent to the running server." : "The server is stopped, so the lists are edited directly."} Names are checked with Mojang (Java) or Xbox via GeyserMC (Bedrock).</p></Explain>
       </div>
       <Explain><aside className="box stack small"><h3>Who can do what</h3><p className="muted"><b>Whitelist</b>: the guest list. Only these names can join.</p><p className="muted"><b>Operator</b>: a player with admin commands. Give this only to people you trust.</p><p className="muted"><b>Kick</b> removes someone now; they can rejoin. <b>Ban</b> keeps them out.</p></aside></Explain>
     </div>
