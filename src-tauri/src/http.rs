@@ -113,6 +113,11 @@ impl Http {
         }
     }
 
+    /// GET JSON with no disk cache (for values that must not be stored, like the public IP).
+    pub async fn get_json_uncached(&self, url: &str) -> Result<serde_json::Value> {
+        Ok(self.fetch_json(url).await?.0)
+    }
+
     async fn fetch_json(&self, url: &str) -> Result<(serde_json::Value, Vec<u8>)> {
         let net = |d: String| AppError::Network { service: Self::service(url), detail: d };
         let r = self.client.get(url).send().await.map_err(|e| net(e.to_string()))?;

@@ -208,6 +208,19 @@ export const apiSeed = {
   landmarks: (id: string) => invoke<{ spawn: [number, number] | null; strongholds: [number, number][] }>("seed_landmarks", { id }),
   slime: (id: string, cx0: number, cz0: number, cx1: number, cz1: number) => invoke<[number, number][]>("seed_slime", { id, cx0, cz0, cx1, cz1 }),
 };
+export interface ConnectInfo {
+  port: number; software: string; version: string;
+  lan: { ip: string | null; note: string | null };
+  boundIp: string | null; bindProblem: string | null; onlineMode: boolean;
+  modsRequired: string[]; modsUnknown: string[]; modLoader: boolean;
+}
+export interface PublicIp { ip: string; service: string; checkedAt: number }
+/** How friends join (Phase 4). Reads only; changes nothing on the PC, router or DNS. */
+export const apiConnect = {
+  info: (id: string) => invoke<ConnectInfo>("connect_info", { id }),
+  /** Asks ipify.org. Call only after the user asked for the public address. */
+  publicIp: (refresh: boolean) => invoke<PublicIp>("connect_public_ip", { refresh }),
+};
 export interface LivePos { name: string; pos: [number, number, number] | null; dim: string | null; atMs: number }
 export interface OfflinePlayer { uuid: string; name: string | null; pos: [number, number, number] | null; dim: string | null; lastSeen: number | null; lastSeenSource: "app" | "file" }
 export interface MapPlayers { running: boolean; online: LivePos[]; notPollable: string[]; offline: OfflinePlayer[]; unreadableFiles: number }

@@ -38,9 +38,12 @@ export function CopyBtn({ text, label = "Copy", small = true }: { text: string; 
   );
 }
 
+/** Hide every IPv4 address in a text (the port stays visible). */
+export const maskIps = (t: string) => t.replace(/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/g, "•••.•••.•••.•••");
+
 export function Address({ value, masked, copyLabel = "Copy" }: { value: string; masked?: boolean; copyLabel?: string }) {
   const [show, setShow] = useState(!masked);
-  const shown = show ? value : value.replace(/^(\d+)\.\d+\.\d+\.(\d+)/, "$1.•••.•••.••");
+  const shown = show ? value : maskIps(value);
   return (
     <span className="addr">
       <code>{shown}</code>

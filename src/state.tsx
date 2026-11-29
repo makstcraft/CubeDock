@@ -14,7 +14,7 @@ export type View =
 export type ServerTab = "overview" | "connect" | "bedrock" | "mods" | "players" | "config" | "files" | "worlds" | "map" | "backups" | "performance";
 
 /** Tabs that work for real in this version. The rest show a "later version" notice. */
-export const LIVE_TABS: ServerTab[] = ["overview", "mods", "players", "config", "files", "worlds", "map", "backups"];
+export const LIVE_TABS: ServerTab[] = ["overview", "connect", "mods", "players", "config", "files", "worlds", "map", "backups"];
 
 export interface DemoFlags {
   firstLaunch: boolean;
