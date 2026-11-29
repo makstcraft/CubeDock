@@ -263,7 +263,7 @@ async fn build_plan(st: &AppState, id: &str) -> Result<(Plan, Vec<(String, Vec<m
     let props_text = std::fs::read_to_string(dir.join("server.properties")).ok();
     let has_properties = props_text.is_some() && i.software != "Velocity";
     let gameplay = props_text.filter(|_| has_properties).map(|t| gameplay_settings(&crate::properties::parse(&t))).unwrap_or_default();
-    let threads = { let mut s = st.sys.lock().unwrap(); s.refresh_cpu_list(sysinfo::CpuRefreshKind::nothing()); s.cpus().len().max(1) };
+    let threads = crate::commands::cpu_threads();
     let total = crate::platform::memory().total_mb;
     Ok((Plan {
         software: i.software.clone(), mc_version: i.mc_version.clone(), max_players: i.max_players, total_mb: total, cpu_threads: threads,

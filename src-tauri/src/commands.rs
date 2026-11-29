@@ -189,6 +189,17 @@ pub fn properties_port(dir: &std::path::Path, software: &str) -> Option<u16> {
 #[cfg(test)]
 mod port_tests {
     #[test]
+    fn cpu_threads_is_cached_and_matches_sysinfo() {
+        let n = super::cpu_threads();
+        let t = std::time::Instant::now();
+        for _ in 0..1000 { assert_eq!(super::cpu_threads(), n); }
+        assert!(t.elapsed() < std::time::Duration::from_millis(50), "must not query the OS per call");
+        let mut s = sysinfo::System::new();
+        s.refresh_cpu_list(sysinfo::CpuRefreshKind::nothing());
+        assert_eq!(n, s.cpus().len().max(1));
+    }
+
+    #[test]
     fn follows_server_properties_port() {
         let t = tempfile::tempdir().unwrap();
         assert_eq!(super::properties_port(t.path(), "Vanilla"), None, "no file");
@@ -274,13 +285,21 @@ fn dir_size(p: &std::path::Path) -> u64 {
     }).sum()
 }
 
+/// Logical CPU count, read once. sysinfo's `refresh_cpu_list` took 0.5–0.7 s per call on Windows;
+/// doing it on every metrics poll (each server, every few seconds) kept a core busy and, under the
+/// shared `sys` lock, starved other commands.
+pub fn cpu_threads() -> usize {
+    static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *N.get_or_init(|| std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1).max(1))
+}
+
 #[tauri::command]
 pub async fn server_metrics(st: St<'_>, id: String) -> Result<Metrics> {
     let dir = st.server_dir(&id)?;
     let pid = st.procs.snapshot(&id).await.pid;
     let (ram, cpu, threads) = {
         let mut sys = st.sys.lock().unwrap();
-        let threads = { sys.refresh_cpu_list(sysinfo::CpuRefreshKind::nothing()); sys.cpus().len().max(1) };
+        let threads = cpu_threads();
         match pid {
             Some(pid) => {
                 let p = sysinfo::Pid::from_u32(pid);
