@@ -30,7 +30,7 @@ export function CommandPalette() {
   }, []);
   useEffect(() => { if (open) { setQ(""); setActive(0); setTimeout(() => inputRef.current?.focus(), 0); } else opener.current?.focus?.(); }, [open]);
 
-  const tabs: [ServerTab, string][] = [["overview", "Overview"], ["connect", "Connect"], ["players", "Players"], ["mods", "Plugins & mods"], ["backups", "Backups"], ["config", "Server settings"], ["files", "Files"], ["worlds", "Worlds"]];
+  const tabs: [ServerTab, string][] = [["overview", "Overview"], ["connect", "Connect"], ["players", "Players"], ["mods", "Plugins & mods"], ["backups", "Backups"], ["config", "Server settings"], ["files", "Files"], ["worlds", "Worlds"], ["map", "Map"]];
   const cmds: Cmd[] = useMemo(() => [
     { id: "home", label: "All servers", group: "Go to", run: () => go({ name: "home" }) },
     { id: "new", label: "Create server", group: "Actions", keywords: "new wizard add", run: () => go({ name: "wizard" }) },
@@ -58,7 +58,8 @@ export function CommandPalette() {
             onKeyDown={(e) => {
               if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => (a + 1) % Math.max(1, list.length)); }
               else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => (a - 1 + list.length) % Math.max(1, list.length)); }
-              else if (e.key === "Enter" && list[active]) run(list[active]);
+              // preventDefault: focus returns to the opener, and the same Enter must not press it again.
+              else if (e.key === "Enter" && list[active]) { e.preventDefault(); run(list[active]); }
               else if (e.key === "Escape") setOpen(false);
               else if (e.key === "Tab") e.preventDefault();
             }} />

@@ -187,6 +187,48 @@ export const api4 = {
   worldImport: (id: string, source: string, name: string) => invoke<string>("world_import", { id, source, name }),
   worldExport: (id: string, world: string, dest: string) => invoke<string>("world_export", { id, world, dest }),
 };
+export type MapDim = "overworld" | "nether" | "end";
+export interface MapRegion { x: number; z: number; bytes: number; cached: boolean }
+export interface MapRegions { world: string; dim: MapDim; hasTerrain: boolean; regions: MapRegion[]; cacheBytes: number; netherSliceY: number }
+export interface TileStats { chunks: number; missing: number; unreadable: number; tooOld: number; unsupported: number; unknownBlocks: [string, number][] }
+export interface MapTile { x: number; z: number; pngBase64: string; fromCache: boolean; meta: { version: number; renderedAt: number; stats: TileStats } }
+export interface SeedStructureKind { key: string; label: string; dim: MapDim; status: "checked" | "uncertain" | "off"; note: string | null }
+export interface SeedInfo {
+  blocked: string | null; seed: string | null; version: string; checked: boolean; cautions: string[]; structures: SeedStructureKind[];
+  world: { seed: number | null; structures: boolean; dims: { dim: MapDim; supported: boolean; largeBiomes: boolean; note: string | null }[]; extraDatapacks: string[] };
+}
+export interface SeedFound { key: string; label: string; x: number; z: number }
+/** Seed prediction (Phase 3F). Everything returned is a prediction. */
+export const apiSeed = {
+  info: (id: string) => invoke<SeedInfo>("seed_info", { id }),
+  biomes: (id: string, dim: MapDim, rx: number, rz: number) => invoke<{ pngBase64: string; cells: number; names: [number, string][] }>("seed_biomes", { id, dim, rx, rz }),
+  biomeAt: (id: string, dim: MapDim, x: number, z: number) => invoke<string | null>("seed_biome_at", { id, dim, x, z }),
+  structures: (id: string, dim: MapDim, kinds: string[], x0: number, z0: number, x1: number, z1: number) => invoke<SeedFound[]>("seed_structures", { id, dim, kinds, x0, z0, x1, z1 }),
+  nearest: (id: string, kindKey: string, x: number, z: number) => invoke<SeedFound | null>("seed_nearest", { id, kindKey, x, z, max: null }),
+  landmarks: (id: string) => invoke<{ spawn: [number, number] | null; strongholds: [number, number][] }>("seed_landmarks", { id }),
+  slime: (id: string, cx0: number, cz0: number, cx1: number, cz1: number) => invoke<[number, number][]>("seed_slime", { id, cx0, cz0, cx1, cz1 }),
+};
+export interface LivePos { name: string; pos: [number, number, number] | null; dim: string | null; atMs: number }
+export interface OfflinePlayer { uuid: string; name: string | null; pos: [number, number, number] | null; dim: string | null; lastSeen: number | null; lastSeenSource: "app" | "file" }
+export interface MapPlayers { running: boolean; online: LivePos[]; notPollable: string[]; offline: OfflinePlayer[]; unreadableFiles: number }
+export interface ItemSlot { slot: string; id: string; count: number; hasExtraData: boolean }
+export interface PlayerSave { pos: [number, number, number] | null; dimension: string | null; health: number | null; food: number | null; xpLevel: number | null; gameMode: number | null; inventory: ItemSlot[]; enderChest: ItemSlot[]; equipment: ItemSlot[] }
+export interface PlayerDetail { uuid: string; save: PlayerSave; savedAt: number | null }
+export type PlayerCmd = { kind: "message"; text: string } | { kind: "toPlayer"; target: string } | { kind: "toPoint"; x: number; z: number; dim: MapDim };
+/** World map (Phase 3F). Read-only: drawing never changes the world. */
+export const apiMap = {
+  regions: (id: string, dim: MapDim) => invoke<MapRegions>("map_regions", { id, dim }),
+  tile: (id: string, dim: MapDim, x: number, z: number) => invoke<MapTile>("map_tile", { id, dim, x, z }),
+  clearCache: (id: string) => invoke<number>("map_clear_cache", { id }),
+  /** While the server runs this also asks it where online players are (answers show on the next call). */
+  players: (id: string) => invoke<MapPlayers>("map_players", { id }),
+  /** Saved file of one player (uuid or name). Read-only. */
+  playerDetail: (id: string, who: string) => invoke<PlayerDetail>("map_player_detail", { id, who }),
+  /** Teleport or message an online player (server running). */
+  playerCommand: (id: string, name: string, cmd: PlayerCmd) => invoke<void>("map_player_command", { id, name, cmd }),
+  /** Item pictures read from this PC's own Minecraft Java install (never shipped or downloaded). */
+  itemIcons: (id: string, items: string[]) => invoke<{ source: string | null; icons: Record<string, string | null> }>("map_item_icons", { id, items }),
+};
 export const on = {
   consoleCleared: (f: (id: string) => void) => listen<string>("server://console-cleared", (e) => f(e.payload)),
   status: (f: (s: Snapshot) => void): Promise<UnlistenFn> => listen<Snapshot>("server://status", (e) => f(e.payload)),

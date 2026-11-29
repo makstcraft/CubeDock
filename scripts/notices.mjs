@@ -66,6 +66,15 @@ own licence and terms. The Microsoft Edge WebView2 Runtime is installed by Micro
 | Component | Version | Licence |
 |---|---|---|
 `;
+// Vendored C code compiled into the app (src-tauri/vendor). Licence texts read from the files.
+const vend = join(root, "src-tauri", "vendor", "cubiomes");
+const cjsonHead = readFileSync(join(vend, "loot", "cjson", "cJSON.h"), "utf8").split("*/")[0].replace(/^\/\*\s*/, "").replace(/^ {2}/gm, "");
+const vendored = [
+  { name: "cubiomes (xpple fork, C)", version: readFileSync(join(vend, "VENDORED.txt"), "utf8").match(/commit ([0-9a-f]{12})/)?.[1] ?? "?", license: "MIT", url: "https://github.com/xpple/cubiomes", files: [{ name: "LICENSE", text: readFileSync(join(vend, "LICENSE"), "utf8").trim() }] },
+  { name: "cubiomes loot library (C)", version: "with cubiomes", license: "MIT", url: "https://github.com/xpple/cubiomes", files: [{ name: "LICENSE_loot_library.h.txt", text: readFileSync(join(vend, "loot", "LICENSE_loot_library.h.txt"), "utf8").trim() }] },
+  { name: "cJSON (C, inside cubiomes)", version: "with cubiomes", license: "MIT", url: "https://github.com/DaveGamble/cJSON", files: [{ name: "cJSON.h header", text: cjsonHead.trim() }] },
+];
+for (const v of vendored) out += `| ${v.name} | ${v.version} | ${v.license} |\n`;
 for (const c of crates) out += `| ${c.name} (Rust) | ${c.version} | ${c.license ?? "see files"} |\n`;
 for (const n of npmList) out += `| ${n.name} (npm) | ${n.version} | ${n.license} |\n`;
 out += "\n## Licence texts\n";
@@ -84,6 +93,7 @@ const section = (title, url, licence, files) => {
     out += `\n<details><summary>${f.name}</summary>\n\n\`\`\`text\n${f.text.replace(/```/g, "'''")}\n\`\`\`\n\n</details>\n`;
   }
 };
+for (const v of vendored) section(`${v.name} ${v.version}`, v.url, v.license, v.files);
 for (const c of crates) section(`${c.name} ${c.version}`, c.repository, c.license ?? "see files", licenceTexts(dirname(c.manifest_path)));
 for (const n of npmList) section(`${n.name} ${n.version} (npm)`, null, n.license, licenceTexts(n.dir));
 writeFileSync(join(root, "THIRD-PARTY-NOTICES.md"), out);

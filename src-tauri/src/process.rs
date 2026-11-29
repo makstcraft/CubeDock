@@ -96,7 +96,38 @@ struct Rt {
     probe_until: Option<std::time::Instant>,
     mspt: Option<f32>,
     mspt_hist: VecDeque<f32>,
+    /// World map: answers to our position commands are read (and kept out of the console) until then.
+    pos_until: Option<std::time::Instant>,
+    pos_last: Option<std::time::Instant>,
+    live_pos: std::collections::HashMap<String, LivePos>,
 }
+
+/// A player's position as the running server last reported it (world map).
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct LivePos { pub name: String, pub pos: Option<[f64; 3]>, pub dim: Option<String>, pub at_ms: u64 }
+
+#[derive(Debug, PartialEq)]
+pub enum EntityAnswer { Pos([f64; 3]), Dim(String), NotFound }
+
+/// Answers to `data get entity <name> Pos` / `… Dimension`, e.g.
+/// `Steve has the following entity data: [12.5d, 64.0d, -3.25d]` or `… data: "minecraft:the_nether"`.
+pub fn parse_entity_answer(msg: &str) -> Option<(String, EntityAnswer)> {
+    let msg = msg.strip_prefix("System chat: ").unwrap_or(msg);
+    if msg.starts_with("No entity was found") { return Some((String::new(), EntityAnswer::NotFound)); }
+    let (name, rest) = msg.split_once(" has the following entity data: ")?;
+    if !(1..=16).contains(&name.len()) || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') { return None; }
+    let rest = rest.trim();
+    if let Some(d) = rest.strip_prefix('"').and_then(|r| r.strip_suffix('"')) {
+        return d.contains(':').then(|| (name.to_string(), EntityAnswer::Dim(d.to_string())));
+    }
+    let inner = rest.strip_prefix('[')?.strip_suffix(']')?;
+    let v: Vec<f64> = inner.split(',').filter_map(|p| p.trim().trim_end_matches(['d', 'D']).parse().ok()).collect();
+    (v.len() == 3 && v.iter().all(|x| x.is_finite())).then(|| (name.to_string(), EntityAnswer::Pos([v[0], v[1], v[2]])))
+}
+
+/// Names we may put in a command: Java names only (Bedrock "." names are skipped).
+pub fn pollable_name(n: &str) -> bool { (1..=16).contains(&n.len()) && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') }
 impl Rt {
     fn clone_tick(&self) -> TickInfo {
         let live = self.status == Status::Running;
@@ -108,7 +139,7 @@ impl Rt {
         }
     }
     fn new() -> Self {
-        Self { status: Status::Stopped, pid: None, started_at: None, stdin: None, players: BTreeSet::new(), log: VecDeque::new(), crash: None, expect_exit: false, restart_with: None, stop_overdue: false, generation: 0, seq: 0, probe: false, stop_cmd: "stop".into(), probe_until: None, mspt: None, mspt_hist: VecDeque::new() }
+        Self { status: Status::Stopped, pid: None, started_at: None, stdin: None, players: BTreeSet::new(), log: VecDeque::new(), crash: None, expect_exit: false, restart_with: None, stop_overdue: false, generation: 0, seq: 0, probe: false, stop_cmd: "stop".into(), probe_until: None, mspt: None, mspt_hist: VecDeque::new(), pos_until: None, pos_last: None, live_pos: std::collections::HashMap::new() }
     }
 }
 
@@ -345,13 +376,24 @@ impl Manager {
                         }
                         continue;
                     }
+                    if r.pos_until.is_some_and(|t| t > std::time::Instant::now()) {
+                        if let Some((name, a)) = parse_entity_answer(&l.msg) {
+                            let at_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
+                            if !name.is_empty() {
+                                let e = r.live_pos.entry(name.clone()).or_insert(LivePos { name, pos: None, dim: None, at_ms });
+                                e.at_ms = at_ms;
+                                match a { EntityAnswer::Pos(p) => e.pos = Some(p), EntityAnswer::Dim(d) => e.dim = Some(d), EntityAnswer::NotFound => {} }
+                            }
+                            continue;
+                        }
+                    }
                     let mut changed = false;
                     if is_done_line(&l.msg) && matches!(r.status, Status::Starting | Status::Restarting) {
                         r.status = Status::Running;
                         changed = true;
                     }
                     if let Some((joined, n)) = player_event(&l.msg) {
-                        if joined { r.players.insert(n); } else { r.players.remove(&n); }
+                        if joined { r.players.insert(n); } else { r.live_pos.remove(&n); r.players.remove(&n); }
                         changed = true;
                     }
                     me.push(&id, &mut r, vec![l]);
@@ -499,6 +541,36 @@ impl Manager {
         }
     }
 
+    /// World map: ask the running server where online players are. At most every 3 s and for
+    /// up to 20 players; answers are read by the line reader and kept out of the console.
+    /// Returns false when nothing was asked (not running, no players, or asked very recently).
+    pub async fn poll_positions(&self, id: &str) -> bool {
+        let rt = self.rt(id);
+        let mut r = rt.lock().await;
+        if r.status != Status::Running || r.players.is_empty() { return false; }
+        let now = std::time::Instant::now();
+        if r.pos_last.is_some_and(|t| now.duration_since(t) < Duration::from_secs(3)) { return false; }
+        let names: Vec<String> = r.players.iter().filter(|n| pollable_name(n)).take(20).cloned().collect();
+        if names.is_empty() { return false; }
+        r.pos_last = Some(now);
+        r.pos_until = Some(now + Duration::from_secs(4));
+        let mut cmds = String::new();
+        for n in &names { cmds.push_str(&format!("data get entity {n} Pos\ndata get entity {n} Dimension\n")); }
+        if let Some(stdin) = r.stdin.as_mut() {
+            let _ = stdin.write_all(cmds.as_bytes()).await;
+            let _ = stdin.flush().await;
+        }
+        true
+    }
+
+    /// Last reported positions of players who are online now.
+    pub async fn live_positions(&self, id: &str) -> Vec<LivePos> {
+        let rt = self.rt(id);
+        let r = rt.lock().await;
+        if r.status != Status::Running { return vec![]; }
+        r.players.iter().filter_map(|n| r.live_pos.get(n).cloned().or_else(|| Some(LivePos { name: n.clone(), pos: None, dim: None, at_ms: 0 }))).collect()
+    }
+
     pub async fn tick(&self, id: &str) -> TickInfo {
         let r = self.rt(id).lock().await.clone_tick();
         r
@@ -611,6 +683,19 @@ mod tests {
         assert!(is_probe_line("System chat: Percentiles: P50: 0.1ms P95: 0.3ms P99: 389.1ms. Sample: 100"));
         assert_eq!(parse_mspt("System chat: Average time per tick: 4.1ms (Target: 50.0ms)"), Some(4.1));
         assert!(!is_probe_line("Sam joined the game"));
+    }
+
+    #[test]
+    fn entity_answers_for_the_map() {
+        assert_eq!(parse_entity_answer("Steve has the following entity data: [12.5d, 64.0d, -3.25d]"), Some(("Steve".into(), EntityAnswer::Pos([12.5, 64.0, -3.25]))));
+        assert_eq!(parse_entity_answer("Alex_2 has the following entity data: \"minecraft:the_nether\""), Some(("Alex_2".into(), EntityAnswer::Dim("minecraft:the_nether".into()))));
+        assert_eq!(parse_entity_answer("No entity was found").map(|x| x.1), Some(EntityAnswer::NotFound));
+        // Exact line from a real Fabric 26.3 server (2026-11-28).
+        assert_eq!(parse_entity_answer("System chat: MapTest has the following entity data: [0.5d, 100.0d, 0.5d]"), Some(("MapTest".into(), EntityAnswer::Pos([0.5, 100.0, 0.5]))));
+        assert_eq!(parse_entity_answer("<Steve> Steve has the following entity data: [1d, 2d, 3d]"), None);
+        assert_eq!(parse_entity_answer("Steve has the following entity data: [1d, 2d]"), None);
+        assert_eq!(parse_entity_answer("Steve joined the game"), None);
+        assert!(pollable_name("Steve_1") && !pollable_name(".BedrockGuy") && !pollable_name("a b") && !pollable_name("x;stop"));
     }
 
     #[test]

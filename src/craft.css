@@ -137,6 +137,8 @@ svg .pg-glyph { fill: var(--text); }
 .tabs[data-more="r"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
 .tabs[data-more="l"] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
 .tabs[data-more="lr"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+/* The edge fade (a mask) also hides the "More" menu inside the strip: drop it while the menu is open. */
+.tabs:has(.tabmore[open]) { -webkit-mask-image: none; mask-image: none; }
 
 /* All servers at a glance (Phase 3D). Wide: one table. Under 1100px: each server becomes a
    labelled block, so there is never sideways scrolling. */
