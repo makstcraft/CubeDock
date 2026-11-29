@@ -10,6 +10,7 @@ import { CustomiseBar, LayoutGrid, useLayoutEditor } from "../components/Customi
 import { copyOverview, loadOverview, saveOverview, type SectionDef, type Slot } from "../layout";
 import { Address, Later, Modal, Note, Seg, Spark, Status, Toggle, Tone, Term } from "../components/ui";
 import { BedrockTab, ConnectTab } from "./Connect";
+import { LiveConnect } from "./LiveConnect";
 import { LiveBackups, LiveConfig, LiveFiles, LivePlayers, LostEdits } from "./ServerLive";
 import { LiveMods } from "./ModsLive";
 import { WorldsLive } from "./WorldsLive";
@@ -542,17 +543,3 @@ function CrashReportButton({ id }: { id: string }) {
   </>;
 }
 
-/** Connect tab in the real app: only what works today (this PC). Everything else arrives in Phase 4. */
-function LiveConnect({ s }: { s: Server }) {
-  return (
-    <div className="stack-16" style={{ maxWidth: 760 }}>
-      <div><h2>How friends join</h2><p className="muted">Today CubeDock sets up play on this PC. Joining from other computers arrives with Phase 4.</p></div>
-      <section className="panel"><div className="panel-h"><h3>This PC</h3><span className="status tone-ok"><span aria-hidden className="g">●</span> Works now</span></div>
-        <div className="panel-b stack-12"><p>In Minecraft: Multiplayer → Add Server, then use this address:</p>
-          <Address value={`localhost:${s.javaPort}`} />
-          {s.status !== "running" && <p className="small muted">Start the server first; the address works while it runs.</p>}</div></section>
-      <section className="panel"><div className="panel-h"><h3>Same Wi-Fi, internet, custom domain, tunnel</h3><span className="tag">Coming in Phase 4</span></div>
-        <div className="panel-b"><p className="muted">Not set up yet. CubeDock hasn’t changed your firewall, router or DNS, and won’t without asking you first.</p></div></section>
-    </div>
-  );
-}
