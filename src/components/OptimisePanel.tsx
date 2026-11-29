@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Gauge, RotateCcw } from "lucide-react";
 import { apiOpt, errText, fmtBytes, runJob, type OptimisePlan } from "../api";
 import { useApp } from "../state";
-import { Modal, Note } from "./ui";
+import { Line, Modal, Note } from "./ui";
 import type { Server } from "../data/types";
 
 const gb = (mb: number) => `${(mb / 1024).toFixed(mb % 1024 ? 1 : 0)} GB`;
@@ -94,7 +94,7 @@ export function OptimisePanel({ s }: { s: Server }) {
         {!plan ? (err ? <Note tone="bad" title="Couldn’t build the plan">{err}</Note> : <div className="skeleton" style={{ height: 120 }} aria-label="Checking compatible versions" />) :
         <div className="stack-16">
           <p className="small muted">{plan.software} {plan.mcVersion} · up to {plan.maxPlayers} players · this PC: {gb(plan.totalMb)} memory, {plan.cpuThreads} CPU threads. Results depend on the world and what players do: this doesn’t promise a faster server.</p>
-          {!stopped && <Note tone="warn">Stop the server before optimising.</Note>}
+          {!stopped && <Line tone="warn">Stop the server before optimising.</Line>}
 
           <section className="stack-12" aria-labelledby="opt-mods">
             <h3 id="opt-mods">Server-side mods <span className="small muted">· friends don’t need to install anything</span></h3>
@@ -138,7 +138,7 @@ export function OptimisePanel({ s }: { s: Server }) {
             <h3 id="opt-measure">Before and after</h3>
             <p className="small">Not available. A fair comparison needs the same world, players and activity, and CubeDock can’t make those match. {plan.items.some((i) => i.title === "spark") ? "spark (optional above) lets you measure in game with /spark tps." : "Overview shows TPS and tick time while the server runs."}</p>
           </section>
-          {!plan.eula && <Note tone="info">The test start is skipped because the Minecraft EULA hasn’t been accepted for this server.</Note>}
+          {!plan.eula && <Line tone="info">Test start skipped: EULA not accepted.</Line>}
         </div>}
       </Modal>}
     </>
