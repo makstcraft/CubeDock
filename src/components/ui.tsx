@@ -38,6 +38,17 @@ export function CopyBtn({ text, label = "Copy", small = true }: { text: string; 
   );
 }
 
+/** One short status or warning line: a glyph (not colour alone) + text, optional help. */
+export function Line({ tone, children, help }: { tone: "ok" | "warn" | "bad" | "info"; children: ReactNode; help?: ReactNode }) {
+  const g = { ok: "●", warn: "◆", bad: "▲", info: "◐" }[tone];
+  return <div className="line small" role={tone === "bad" ? "alert" : undefined}><span className={`g tone-${tone}`} aria-hidden>{g}</span><span>{children}</span>{help}</div>;
+}
+
+/** A small "?" that opens a short explanation in place (native disclosure: keyboard and screen readers work). */
+export function Help({ label, children }: { label: string; children: ReactNode }) {
+  return <details className="help"><summary aria-label={label} title={label}>?</summary><div className="help-b small">{children}</div></details>;
+}
+
 /** Hide every IPv4 address in a text (the port stays visible). */
 export const maskIps = (t: string) => t.replace(/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/g, "•••.•••.•••.•••");
 

@@ -9,7 +9,7 @@ import { glyphPng, loadIconImage, type LoadedImage } from "../icons/iconPng";
 import { IconEditor } from "../components/IconEditor";
 import { softwareOptions, templates } from "../data/content";
 import { ICON_CATS, serverIcons, ServerIcon } from "../icons/serverIcons";
-import { CopyBtn, LaterTag, Note, Term, Tip, Tone } from "../components/ui";
+import { CopyBtn, Explain, LaterTag, Line, Note, Term, Tip, Tone } from "../components/ui";
 import { DropZone, Stepper } from "../components/widgets";
 import type { Software } from "../data/types";
 
@@ -298,8 +298,8 @@ export function Wizard() {
             const soon = !DEMO && v !== "lan";
             return <button key={v} className="choice" aria-pressed={DEMO ? method === v : viewJoin === v} aria-describedby={soon ? "join-soon" : undefined} onClick={() => { setViewJoin(v); if (!soon) setMethod(v); }}><div className="row"><strong>{l}</strong>{tg && <span className={`tag ${tg === "Recommended" ? "accent" : ""}`}>{tg}</span>}{soon && <span className="tag">Not available yet</span>}</div><span className="small muted">{d}</span></button>;
           })}</div>
-          {!DEMO && viewJoin !== "lan" && <div id="join-soon" className="note" role="status"><div><b>{joinLabel(viewJoin)} is not available yet.</b> It arrives with the connecting-players update, which sets it up and checks it works. Your server uses <b>Same Wi-Fi only</b> for now: players on this PC and your home network can join. You can switch later.</div></div>}
-          {!DEMO && viewJoin === "lan" && <div className="note" role="status"><div><b>Same Wi-Fi only.</b> Players on this PC join with the address shown after setup. Friends on your home network use this PC’s network address with the same port.</div></div>}
+          {!DEMO && viewJoin !== "lan" && <div id="join-soon" role="status"><Line tone="info">CubeDock can’t set this up yet. The server starts as Same Wi-Fi; see its Connect tab.</Line></div>}
+          {!DEMO && viewJoin === "lan" && <div role="status"><Explain><p className="small muted" style={{ margin: 0 }}>Players on this PC and your home network can join. The addresses are in the server’s Connect tab.</p></Explain></div>}
         </div>}
 
         {step === 6 && <div className="stack-16">

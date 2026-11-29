@@ -7,7 +7,7 @@ import { useApp } from "../state";
 import { api, api2, errText, fmtBytes, type Metrics, type TickInfo } from "../api";
 import { usePc } from "../App";
 import { ServerIcon } from "../icons/serverIcons";
-import { CopyBtn, Note, Status } from "./ui";
+import { CopyBtn, Explain, Note, Status } from "./ui";
 import type { Server } from "../data/types";
 import type { ServerTab } from "../state";
 
@@ -129,7 +129,7 @@ export function AllServers({ servers }: { servers: Server[] }) {
         <table className="t allsrv-t">
           <caption className="sr-only">Servers with live readings. Not available means the server or Windows didn’t report that value.</caption>
           <thead><tr><th scope="col">Server</th><th scope="col">Status</th><th scope="col" className="num">Players</th><th scope="col">Address (this PC)</th>
-            <th scope="col" className="num">TPS</th><th scope="col" className="num">Tick time</th><th scope="col" className="num">Memory</th><th scope="col" className="num">CPU</th><th scope="col" className="num">Disk</th><th scope="col">Warnings</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+            <th scope="col" className="num" title="Ticks per second, from the server. 20 is smooth.">TPS</th><th scope="col" className="num" title="Time per tick, from the server. Under 50 ms is smooth.">Tick time</th><th scope="col" className="num" title="Whole Java process, from Windows. Normally a little above the limit.">Memory</th><th scope="col" className="num" title="Share of the whole PC, from Windows.">CPU</th><th scope="col" className="num">Disk</th><th scope="col">Warnings</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{servers.map((s) => { const l = live[s.id]; const on = s.status === "running"; const w = warningsFor(s, l); return (
             <tr key={s.id}>
               <td data-h="Server"><div className="row"><ServerIcon id={s.iconId} custom={s.iconData ?? undefined} size={28} /><div style={{ minWidth: 0 }}><button className="linkbtn" style={{ fontWeight: 500 }} onClick={() => go({ name: "server", id: s.id, tab: "overview" })}>{s.name}</button><div className="small muted">{s.software} <span className="mono">{s.version}</span></div></div></div></td>
@@ -152,7 +152,7 @@ export function AllServers({ servers }: { servers: Server[] }) {
             </tr>); })}</tbody>
         </table>
       </div>
-      <p className="small muted">TPS and tick time come from each running server; memory, CPU and disk from Windows. Memory is the whole Java process, which is normally a little above the limit you set: the limit is for the world data inside it. CPU is the share of the whole PC. Totals are sums; nothing is averaged.</p>
+      <Explain><p className="small muted">Memory is the whole Java process, normally a little above the limit you set. CPU is the share of the whole PC.</p></Explain>
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { RolesPanel } from "../components/RolesPanel";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Archive, Ban, ChevronRight, Crown, File, Folder, Lock, Plus, RefreshCw, RotateCcw, Search, Trash2, UserMinus } from "lucide-react";
 import { useApp } from "../state";
-import { Explain, Modal, Note, Term, Tip, Toggle, Tone } from "../components/ui";
+import { Explain, Help, Line, Modal, Note, Term, Tip, Toggle, Tone } from "../components/ui";
 import { checkPending, clearPending, loadPending, notSaved, planChanges, riskyChanges, savedMessage, savePending } from "../settingsSave";
 import { Stepper } from "../components/widgets";
 import { api, api2, errText, fmtBytes, fmtDate, runJob, type BackupItem, type BackupSettings, type ConfigFileRef, type FileNode, type PlayerAction, type PlayerRow, type PropEntry, type Scalar } from "../api";
@@ -54,9 +54,8 @@ export function LivePlayers({ s }: { s: Server }) {
     <div className="stack-16">
     <div className="split">
       <div className="stack-16">
-        <div className="spread"><div className="row"><Toggle on={wl} onChange={(b) => api2.whitelistSet(s.id, b).then(() => { toast(b ? "Whitelist on" : "Whitelist off"); reload(); }).catch((e) => toast(errText(e), "bad"))} label="Whitelist" /><div><b>Whitelist {wl ? "on" : "off"}</b><div className="small faint">{wl ? "Only people on this list can join." : "Anyone with the address can join."}</div></div></div></div>
-        {!wl && <Note tone="warn">With the whitelist off, anyone who finds your address can join and break things.</Note>}
-        {!data.onlineMode && <Note tone="warn" title="Account checks are off (offline mode)">Names aren’t checked with Mojang, so anyone could join with any name. Players are added by name only.</Note>}
+        <div className="spread"><div className="row"><Toggle on={wl} onChange={(b) => api2.whitelistSet(s.id, b).then(() => { toast(b ? "Whitelist on" : "Whitelist off"); reload(); }).catch((e) => toast(errText(e), "bad"))} label="Whitelist" /><div><b>Whitelist {wl ? "on" : "off"}</b>{wl ? <div className="small faint">Only people on this list can join.</div> : <Line tone="warn">Anyone with your address can join.</Line>}</div></div></div>
+        {!data.onlineMode && <Line tone="warn">Account checks off: anyone can join with any name, even yours.</Line>}
         <form className="row" onSubmit={async (e) => {
           e.preventDefault();
           const name = raw.trim().replace(/^@/, "");
@@ -97,10 +96,10 @@ export function LivePlayers({ s }: { s: Server }) {
                 : <button className="btn danger sm" disabled={busy} onClick={() => confirm({ title: `Ban ${p.name}?`, danger: true, action: "Ban player", body: <p>{p.name} will be disconnected and can’t rejoin until you unban them.</p>, onConfirm: () => { act(p.name, "ban", "{n} banned"); } })}><Ban size={12} />Ban</button>}
             </div></td>
           </tr>)}
-          {list.length === 0 && <tr><td colSpan={5}><div className="empty"><p>No players yet. Add the people who should be able to join.</p></div></td></tr>}
+          {list.length === 0 && <tr><td colSpan={5}><p className="muted" style={{ margin: 0, padding: "12px 0" }}>No players yet. Add the people who should be able to join.</p></td></tr>}
           </tbody>
         </table></div>
-        <p className="small faint">{data.running ? "The server is running, so changes are sent as commands and saved by the server." : "The server is stopped, so the lists are edited directly."} Names are checked with Mojang (Java) or Xbox via GeyserMC (Bedrock).</p>
+        <Explain><p className="small faint">{data.running ? "Changes are sent to the running server." : "The server is stopped, so the lists are edited directly."} Names are checked with Mojang (Java) or Xbox via GeyserMC (Bedrock).</p></Explain>
       </div>
       <Explain><aside className="box stack small"><h3>Who can do what</h3><p className="muted"><b>Whitelist</b>: the guest list. Only these names can join.</p><p className="muted"><b>Operator</b>: a player with admin commands. Give this only to people you trust.</p><p className="muted"><b>Kick</b> removes someone now; they can rejoin. <b>Ban</b> keeps them out.</p></aside></Explain>
     </div>
@@ -185,7 +184,7 @@ function PropsEditor({ s, toast }: { s: Server; toast: ReturnType<typeof useApp>
   return (
     <div className="stack-16">
       <LostEdits s={s} onApply={(v) => { setVals({ ...vals, ...v }); setResult(null); }} />
-      {data.running && <Note tone="info" title="The server is running">You can save now. The server reads this file only when it starts, so changes apply after a restart. Until then, in-game commands such as /whitelist or /difficulty can write the server’s current values back over this file.</Note>}
+      {data.running && <Line tone="info" help={<Help label="Why changes wait for a restart">The server reads this file only when it starts. Until it restarts, in-game commands such as /difficulty can write their values back over this file.</Help>}>Applies after a restart.</Line>}
       <div className="spread wrap cfg-bar">
         <div className="addr" style={{ background: "var(--raised)", width: 320, maxWidth: "100%" }}><Search size={13} aria-hidden /><input aria-label="Search settings" placeholder="Search settings…" value={q} onChange={(e) => setQ(e.target.value)} style={{ border: 0, background: "none", outline: "none", height: 24, flex: 1 }} /></div>
         <div className="row wrap">
@@ -198,7 +197,7 @@ function PropsEditor({ s, toast }: { s: Server; toast: ReturnType<typeof useApp>
       <div role="status" aria-live="polite">{saving ? <span className="small muted">{progress}</span>
         : result && <Note tone={result.tone}>{result.text}</Note>}</div>
       {groups.map((g) => { const items = filtered.filter((c) => c.group === g); if (!items.length) return null; return (
-        <section key={g} className="panel"><div className="panel-h"><h3>{g}</h3>{g === "Other" && <span className="small faint">No explanations for these. Unknown settings are kept as they are.</span>}</div>
+        <section key={g} className="panel"><div className="panel-h"><h3>{g}</h3>{g === "Other" && <Explain><span className="small faint">No explanations for these. Unknown settings are kept as they are.</span></Explain>}</div>
           {items.map((c) => <div key={c.key} className="spread" style={{ padding: "10px 14px", borderBottom: "1px solid var(--line)", alignItems: "flex-start", flexWrap: "wrap" }}>
             <div className="grow" style={{ minWidth: 220 }}><div className="row wrap"><b>{c.label}</b>{data.running && c.restart && <span className="tag">Restart needed</span>}{vals[c.key] !== c.value && <span className="tag accent">Changed</span>}</div>
               <div className="small muted">{c.help}</div><div className="small faint mono">{c.key}{c.default !== null ? ` · default ${c.default === "" ? "(empty)" : c.default}` : ""}</div>
@@ -303,8 +302,8 @@ export function LiveFiles({ s }: { s: Server }) {
       </div>
       {open && <div className="panel"><div className="panel-h"><span className="mono">{open}</span><div className="row"><button className="btn sm" onClick={() => setOpen(null)}>Close</button></div></div>
         <div className="panel-b stack">
-          {!file ? <div className="skeleton" style={{ height: 200 }} /> : file.binary ? <Note tone="info">This is a binary file and can’t be edited here.</Note> : file.tooBig ? <Note tone="info">This file is larger than 2 MB, so it isn’t shown here. Use Show in Explorer.</Note> : <>
-            {open === "server.properties" && <Note tone="info">Tip: the <b>Server settings</b> tab edits this file with labelled controls.</Note>}
+          {!file ? <div className="skeleton" style={{ height: 200 }} /> : file.binary ? <Line tone="info">Binary file: can’t be edited here.</Line> : file.tooBig ? <Line tone="info">Over 2 MB: not shown here. Use Show in Explorer.</Line> : <>
+            {open === "server.properties" && <Explain><p className="small muted" style={{ margin: 0 }}>The Server settings tab edits this file with labelled controls.</p></Explain>}
             <textarea className="input mono" rows={18} value={file.text ?? ""} onChange={(e) => setFile({ ...file, text: e.target.value })} spellCheck={false} aria-label="File contents" />
             <div className="row"><button className="btn primary" disabled={file.text === file.orig} onClick={() => api2.fileWrite(s.id, open, file.text ?? "").then(() => { toast(`${open} saved (backup made first)`); setFile({ ...file, orig: file.text ?? "" }); reload(); }).catch((e) => toast(errText(e), "bad"))}>Save file</button><span className="small faint">The previous version is kept in the backups folder. Server must restart to notice changes.</span></div></>}
         </div></div>}
@@ -341,7 +340,7 @@ export function LiveBackups({ s }: { s: Server }) {
       <div className="stack-16">
         <div className="spread"><div><h2>Backups</h2><p className="small muted">{data ? <>Saved to <span className="mono">{data.folder}</span> · {fmtBytes(data.usedBytes)} used</> : "…"}</p></div>
           <button className="btn primary" disabled={!!busy} onClick={now}>{busy ? <><RefreshCw size={13} className="spin" />{busy}</> : <><Archive size={13} />Back up now</>}</button></div>
-        {s.status === "running" && <p className="small faint">The server keeps running. It saves the world and pauses autosave while the copy is made.</p>}
+        {s.status === "running" && <Explain><p className="small faint">The server keeps running. It saves the world and pauses autosave while the copy is made.</p></Explain>}
         {data && data.freeBytes != null && data.freeBytes < data.estimateBytes + 1e9 && <Note tone="bad" title="Not enough disk space for a backup">A backup can need up to {fmtBytes(data.estimateBytes)} plus 1 GB spare, and only {fmtBytes(data.freeBytes)} is free on this drive. Remove old backups or free some space first.</Note>}
         {data && data.freeBytes != null && data.freeBytes >= data.estimateBytes + 1e9 && data.freeBytes < data.estimateBytes * 3 + 5e9 && <Note tone="warn" title="Disk space is getting low">{fmtBytes(data.freeBytes)} free. Each backup of this server can take up to {fmtBytes(data.estimateBytes)}.</Note>}
         {data && data.pendingCleanup.length > 0 && <Note tone="info" title={`${data.pendingCleanup.length} automatic backup${data.pendingCleanup.length === 1 ? "" : "s"} can be cleaned up`}>

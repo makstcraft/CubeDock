@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Pause, Play, Square, Zap } from "lucide-react";
 import { api, api3, api4, errText, fmtBytes, runJob, type PregenView } from "../api";
 import { useApp } from "../state";
-import { Explain, Note, Seg } from "./ui";
+import { Explain, Line, Note, Seg } from "./ui";
 import { PregenGraph } from "./PregenGraph";
 import type { Server } from "../data/types";
 
@@ -95,10 +95,10 @@ export function PregenPanel({ s }: { s: Server }) {
     <section className="panel pregen" aria-labelledby="pregen-h">{head(st)}
       <div className="panel-b stack-16">
         <p className="muted"><Explain>Generates terrain ahead of time so exploring doesn’t lag later. </Explain><span className="faint">Powered by Chunky (pop4959, GPL-3.0).</span></p>
-        {!v.supported ? <Note tone="info" title="Not available for this server">{v.reason}</Note>
+        {!v.supported ? <Line tone="info">Not available for this server: {v.reason}</Line>
         : !v.installed ? <div className="row wrap"><button className="btn primary" disabled={!!busy} onClick={install}><Zap size={14} aria-hidden />{busy ?? "Set up pre-generation…"}</button><span className="small muted">Adds Chunky after you confirm. Nothing is installed until then.</span></div>
         : <>
-          {!v.running && !ended && <Note tone="info">Start the server to pre-generate. If the server or app was closed during a run, it continues by itself when the server starts again.</Note>}
+          {!v.running && !ended && <Line tone="info">Start the server to pre-generate. An interrupted run continues by itself.</Line>}
           {(active || ended) && v.job && <div className="pg-job stack-12">
             <div className="pg-head">
               <div><div className="pg-big num" aria-hidden>{p ? `${p.percent.toFixed(1)}%` : "—"}</div>

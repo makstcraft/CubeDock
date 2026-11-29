@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowUpCircle, RotateCcw } from "lucide-react";
 import { api5, errText, fmtBytes, runJob, type UpdateCheck, type UpdatePlan } from "../api";
 import { useApp } from "../state";
-import { Modal, Note } from "./ui";
+import { Line, Modal, Note } from "./ui";
 import type { Server } from "../data/types";
 
 const ago = (t: number) => new Date(t * 1000).toLocaleString();
@@ -80,8 +80,8 @@ export function UpdatePanel({ s }: { s: Server }) {
               {plan.sameVersion && <option value={plan.sameVersion.version}>{plan.sameVersion.version} · {plan.sameVersion.label} (same Minecraft version)</option>}
               {plan.newer.map((v) => <option key={v} value={v}>{v}{plan.hasWorld ? " (upgrades the world)" : ""}</option>)}
             </select></label>
-          {!stopped && <Note tone="warn">Stop the server before updating.</Note>}
-          {!plan.eula && <Note tone="info">The start check is skipped because the Minecraft EULA hasn’t been accepted for this server.</Note>}
+          {!stopped && <Line tone="warn">Stop the server before updating.</Line>}
+          {!plan.eula && <Line tone="info">Start check skipped: EULA not accepted.</Line>}
           {checking && <span className="small muted">{checking}</span>}
           {check && <>
             <p className="small">Java {check.javaFrom === check.javaTo ? `${check.javaTo} (no change)` : `${check.javaFrom} → ${check.javaTo} (installed automatically)`} · backup up to {fmtBytes(check.backupEstimate)}{check.free != null ? ` · ${fmtBytes(check.free)} free` : ""}</p>

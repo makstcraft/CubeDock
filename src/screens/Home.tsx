@@ -3,7 +3,7 @@ import { useApp } from "../state";
 import { api, DEMO, errText } from "../api";
 import { usePc } from "../App";
 import { ServerIcon } from "../icons/serverIcons";
-import { Address, LaterTag, Note, Seg, Status, Tip } from "../components/ui";
+import { Address, Explain, Note, Seg, Status, Tip } from "../components/ui";
 import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { CustomiseBar, LayoutGrid, useLayoutEditor } from "../components/Customise";
@@ -114,10 +114,9 @@ export function Home() {
       {draft && <div className="box spread"><div className="row"><ServerIcon id={draft.icon} size={32} /><div><b>Finish setting up {draft.name}</b><div className="small muted">You stopped at step {draft.step + 1} of 8. Your choices are saved.</div></div></div><div className="row"><button className="btn primary" onClick={() => go({ name: "wizard" })}>Resume setup</button><button className="btn ghost" onClick={() => setDraft(null)}>Discard draft</button></div></div>}
       </> : null) : id === "tip" ? <>
       <Tip id="home-menu">Right-click a server (or press Shift+F10) for actions like Back up, Rename and Remove from list. Press Ctrl+K to search everything.</Tip>
-      </> : id === "notes" ? <div className="stack">
-      <p className="small muted row" style={{ gap: 6 }}><Moon size={13} aria-hidden />Servers only run while this PC is on and awake. {DEMO ? <button className="btn ghost sm" onClick={() => go({ name: "server", id: servers[0].id, tab: "performance" })}>Keep PC awake while hosting</button> : <button className="btn ghost sm" disabled title="Coming in a later version">Keep PC awake while hosting <LaterTag /></button>}</p>
-      <p className="small faint">Each server gets its own port automatically (Java from 25565 up{DEMO ? ", Bedrock from 19132 up" : ""}). {DEMO ? <>Friends use the address in each server’s <b>Connect</b> tab.</> : <>Players on this PC join with the address shown. Sharing with friends arrives in a later version.</>}</p>
-      </div> : id === "servers" ? !DEMO ? <AllServers servers={ordered} /> : <>
+      </> : id === "notes" ? (DEMO ? <div className="stack">
+      <p className="small muted row" style={{ gap: 6 }}><Moon size={13} aria-hidden />Servers only run while this PC is on and awake. <button className="btn ghost sm" onClick={() => go({ name: "server", id: servers[0].id, tab: "performance" })}>Keep PC awake while hosting</button></p>
+      </div> : <Explain><p className="small muted row" style={{ gap: 6 }}><Moon size={13} aria-hidden />Servers run only while this PC is on and awake. Each gets its own port; friends use its Connect tab.</p></Explain>) : id === "servers" ? !DEMO ? <AllServers servers={ordered} /> : <>
       <div className="panel" style={{ overflowX: "auto" }}>
         <table className="t">
           <thead><tr><th>Server</th><th>Status</th><th>Software</th><th className="num">Players</th><th className="num">RAM</th><th>Address (this PC)</th><th style={{ textAlign: "right" }}>Actions</th></tr></thead>

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { AlertTriangle, Plus, RotateCcw, ShieldCheck, Trash2 } from "lucide-react";
 import { api, api3, api6, errText, runJob, type Role, type RolesView } from "../api";
 import { useApp } from "../state";
-import { Note } from "./ui";
+import { Explain, Line, Note } from "./ui";
 import type { Server } from "../data/types";
 
 const LP = "Vebnzrzj";
@@ -68,12 +68,12 @@ export function RolesPanel({ s, names }: { s: Server; names: string[] }) {
   return (
     <section className="panel"><div className="panel-h"><h3>Roles</h3><span className="small faint">Powered by LuckPerms (Luck, MIT)</span></div>
       <div className="panel-b stack-12">
-        <p className="small muted">Let trusted players use some commands without making them OP.</p>
-        {!v.supported ? <Note tone="info" title="Not available for this server">{v.reason}</Note>
-        : !v.installed ? <div className="row wrap"><button className="btn primary" disabled={!!busy} onClick={install}><ShieldCheck size={13} />{busy || "Set up roles…"}</button><span className="small faint">Adds LuckPerms after you confirm.</span></div>
+        <Explain><p className="small muted">Let trusted players use some commands without making them OP.</p></Explain>
+        {!v.supported ? <Line tone="info">Not available for this server: {v.reason}</Line>
+        : !v.installed ? <div className="row wrap"><button className="btn primary" disabled={!!busy} onClick={install}><ShieldCheck size={13} />{busy || "Set up roles…"}</button></div>
         : <>
-          {!v.loaded && <Note tone="info">{v.running ? "Waiting for LuckPerms to load. If it was just installed, restart the server." : "Start the server to apply roles and give them to players. You can edit roles while it’s stopped."}</Note>}
-          {v.ops.length > 0 && <Note tone="warn" title="OP ignores roles">{v.ops.join(", ")} {v.ops.length === 1 ? "is an operator and" : "are operators and"} can use every command, whatever role they have.</Note>}
+          {!v.loaded && <Line tone="info">{v.running ? "LuckPerms not loaded yet. Restart if just installed." : "Start the server to apply roles."}</Line>}
+          {v.ops.length > 0 && <Line tone="warn">OP ignores roles: {v.ops.join(", ")} can use every command.</Line>}
           <div className="stack">
             {roles.map((r) => <div key={r.key} className="box stack">
               <div className="spread">
