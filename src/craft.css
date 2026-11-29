@@ -219,3 +219,14 @@ th.num .th-sort { width: 100%; text-align: right; }
 .allsrv-t th, .allsrv-t td { padding-left: 8px; padding-right: 8px; }
 /* The selected file must be visible without relying on colour alone: bar + bold text. */
 .cfg-grid > nav .navbtn[aria-current="true"] { box-shadow: inset 3px 0 0 var(--accent); font-weight: 600; color: var(--text); background: var(--raised); }
+/* Short status / warning line and the inline "?" help (UI tidy, v0.2.1). */
+.line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0; }
+.line > .g { flex: none; }
+.help { display: inline-block; }
+.help > summary { list-style: none; cursor: pointer; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line-2, var(--line)); font-size: 12px; font-weight: 600; color: var(--text-2); }
+.help > summary::-webkit-details-marker { display: none; }
+.help > summary:hover { color: var(--text); border-color: var(--text-3); }
+.help > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.help[open] { flex-basis: 100%; }
+.help[open] > summary { color: var(--text); }
+.help-b { margin-top: 6px; padding: 8px 12px; background: var(--raised); border-radius: 4px; max-width: 65ch; color: var(--text-2); }
