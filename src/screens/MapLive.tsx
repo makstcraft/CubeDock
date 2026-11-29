@@ -2,13 +2,13 @@
 // Pan with drag or arrow keys, zoom with the wheel, buttons or + and -. Right-click (or Shift+F10 /
 // the Menu key) for pins, coordinates and details. Pins stay on this PC.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Copy, Crosshair, Info, MapPin, Minus, Navigation, Pencil, Plus, Trash2, User } from "lucide-react";
+import { Copy, Crosshair, Info, MapPin, Minus, Navigation, Pencil, Plus, Trash2, User, X } from "lucide-react";
 import { MapPlayerPanel } from "../components/MapPlayerPanel";
 import { SeedMarks, SeedTiles, SeedTools, useSeedLayer } from "../components/SeedLayer";
 import { apiMap, apiSeed, errText, fmtBytes, type MapDim, type MapPlayers, type MapRegions, type TileStats } from "../api";
 import { ago, cleanPinName, loadPins, marksIn, parseCoords, playerMarks, REGION, savePins, scaleOf, toScreen, toWorld, visibleRegions, zoomAt, ZOOMS, type Pin, type PlayerMark, type View } from "../mapView";
 import { useApp } from "../state";
-import { Modal, Note, Seg } from "../components/ui";
+import { Explain, Line, Modal, Note, Seg } from "../components/ui";
 import { openMenu, type MenuItem } from "../components/ContextMenu";
 import type { Server } from "../data/types";
 
@@ -257,7 +257,7 @@ export function MapLive({ s }: { s: Server }) {
 
   const head = (
     <div className="spread" style={{ flexWrap: "wrap", gap: 12 }}>
-      <div><h2>World map</h2><p className="small muted">Drawn from the world saved on this PC{info ? ` (“${info.world}”)` : ""}. It only reads the world files and is never shared.</p></div>
+      <div><h2>World map</h2><Explain><p className="small muted">Drawn from the world saved on this PC{info ? ` (“${info.world}”)` : ""}. Read only, never shared.</p></Explain></div>
       <div className="row wrap" style={{ gap: 8 }}>
         <Seg label="What the map shows" value={mode} onChange={(m) => { setMode(m); setAnnounce(m === "seed" ? "Showing the seed prediction" : "Showing the explored world"); }} options={[{ v: "world", l: "Explored world" }, { v: "seed", l: "Seed prediction" }]} />
         <Seg label="Dimension" value={dim} onChange={setDim} options={(["overworld", "nether", "end"] as MapDim[]).map((v) => ({ v, l: DIM_LABEL[v] }))} />
@@ -295,8 +295,8 @@ export function MapLive({ s }: { s: Server }) {
   return (
     <div className="stack-16" style={{ maxWidth: 1100 }}>
       {head}
-      {dim === "nether" && <Note tone="info">The Nether has a solid roof, so the map shows a slice from height {info.netherSliceY} down.</Note>}
       <div className="map-tools row wrap" role="toolbar" aria-label="Map controls">
+        {dim === "nether" && <span className="tag" title="The Nether has a solid roof, so the map shows a slice">Slice from Y {info.netherSliceY}</span>}
         <div className="row" style={{ gap: 4 }}>
           <button className="btn sm icon" aria-label="Zoom out" title="Zoom out (−)" disabled={view.zoom === 0} onClick={() => zoom(-1)}><Minus size={14} /></button>
           <span className="small mono map-zoom">{zoomLabel(scale)}</span>
@@ -354,7 +354,7 @@ export function MapLive({ s }: { s: Server }) {
           {people && <span>{people.online.length} online · {people.offline.length} offline</span>}
           {drawing ? <span role="status">Drawing… {done.length} of {wanted.length || info.regions.length}</span> : <span>Right-click for players, pins and coordinates</span>}
           {(gaps > 0 || errors.length > 0) && <span className="tone-warn">◆ Some parts not drawn</span>}
-          <button className="linkbtn" onClick={() => setAbout(true)}>About this map</button>
+          <button className="linkbtn" aria-expanded={about} onClick={() => setAbout(!about)}>About this map</button>
         </span>
       </div>
       <div id="map-summary" className="sr-only">{summary}</div>
@@ -364,15 +364,30 @@ export function MapLive({ s }: { s: Server }) {
         footer={<><button className="btn" onClick={() => setPinEdit(null)}>Cancel</button><button className="btn primary" onClick={savePinEdit}>{pinEdit.pin ? "Save name" : "Add pin"}</button></>}>
         <form className="stack-12" onSubmit={(e) => { e.preventDefault(); savePinEdit(); }}>
           <label className="field"><span>Name</span><input className="input" data-autofocus maxLength={40} value={pinEdit.name} placeholder={pinEdit.pin?.name ?? `Pin ${pins.length + 1}`} onChange={(e) => setPinEdit({ ...pinEdit, name: e.target.value })} /></label>
-          <p className="small muted">At X {pinEdit.x}, Z {pinEdit.z} in {DIM_LABEL[dim]}. Pins are saved on this PC only.</p>
+          <p className="small muted">X {pinEdit.x}, Z {pinEdit.z} · {DIM_LABEL[dim]}</p>
         </form>
       </Modal>}
 
-      {about && <Modal title="About this map" onClose={() => setAbout(false)}
-        footer={<><button className="btn" onClick={clearCache} disabled={!info.cacheBytes}>Clear saved pictures ({fmtBytes(info.cacheBytes)})</button><button className="btn primary" onClick={() => setAbout(false)}>Close</button></>}>
-        <div className="small stack">{summary}
-          <p className="muted">The map shows the world as last saved. Minecraft saves every few minutes, so very recent changes may not be on it yet. Colours are CubeDock’s own, not the game’s textures.</p></div>
-      </Modal>}
+      {about && <section className="panel" aria-label="About this map" onKeyDown={(e) => { if (e.key === "Escape") setAbout(false); }}>
+        <div className="panel-h"><h3>About this map</h3><button className="btn ghost sm icon" aria-label="Close about this map" onClick={() => setAbout(false)} autoFocus><X size={13} /></button></div>
+        <div className="panel-b stack small" style={{ gap: 6 }}>
+          <dl className="map-card-dl">
+            <dt>Areas</dt><dd>{info.regions.length} saved · {done.length} drawn</dd>
+            {gaps > 0 && <><dt>Not drawn</dt><dd title={[sum.unreadable && `${sum.unreadable} being saved or unreadable`, sum.tooOld && `${sum.tooOld} from before 1.18`, sum.unsupported && `${sum.unsupported} unsupported compression`].filter(Boolean).join(" · ")}>◆ {gaps} chunk{gaps === 1 ? "" : "s"}</dd></>}
+            {unknown.size > 0 && <><dt>No colour</dt><dd>■ {unknown.size} block type{unknown.size === 1 ? "" : "s"} (grey)</dd></>}
+            {people && <><dt>Players</dt><dd>{people.online.length} online · {people.offline.length} saved</dd></>}
+            {mode === "seed" && seedL.info && <><dt>Prediction</dt><dd>Minecraft {seedL.info.version} · cubiomes (MIT)</dd>
+              {seedL.info.seed && <><dt>Seed</dt><dd className="mono">{seedL.info.seed}</dd></>}</>}
+          </dl>
+          {errors.length > 0 && <Line tone="bad">{errors.length} area{errors.length === 1 ? "" : "s"} couldn’t be drawn: {errors[0].error}</Line>}
+          {peopleErr && <Line tone="bad">Couldn’t read players: {peopleErr}</Line>}
+          {people && people.notPollable.length > 0 && <Line tone="warn">Position unknown: {people.notPollable.join(", ")}</Line>}
+          {mode === "seed" && seedL.why && <Line tone="warn">{seedL.why}</Line>}
+          {mode === "seed" && seedL.info?.cautions.map((c) => <Line key={c} tone="warn">{c}</Line>)}
+          <Explain><p className="muted" style={{ margin: 0 }}>Shows the world as last saved, so very recent changes may be missing. Colours are CubeDock’s own.</p></Explain>
+          <div><button className="btn sm" onClick={clearCache} disabled={!info.cacheBytes}>Clear saved pictures ({fmtBytes(info.cacheBytes)})</button></div>
+        </div>
+      </section>}
     </div>
   );
 }

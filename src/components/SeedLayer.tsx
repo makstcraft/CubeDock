@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { apiSeed, errText, type MapDim, type SeedFound, type SeedInfo } from "../api";
 import { REGION, scaleOf, toScreen, visibleRegions, type View } from "../mapView";
-import { Note } from "./ui";
+import { Line, Note } from "./ui";
 
 type Tile = { url: string; names: [number, string][] } | { error: string } | "loading";
 /** Structures shown by default (the rest can be switched on). */
@@ -107,7 +107,7 @@ export function SeedTools({ L, dim, nearKind, setNearKind, onFind, scale, onAbou
 }) {
   if (L.err) return <Note tone="bad" title="Couldn’t start the seed prediction">{L.err}</Note>;
   if (!L.info) return <div className="skeleton" style={{ height: 40 }} />;
-  if (L.why) return <Note tone="info" title="Seed prediction is off here">{L.why}</Note>;
+  if (L.why) return <Line tone="info">Seed prediction is off here: {L.why}</Line>;
   const kinds = L.info.structures;
   const here = kinds.filter((k) => k.dim === dim);
   const findable = kinds.filter((k) => k.status !== "off");
