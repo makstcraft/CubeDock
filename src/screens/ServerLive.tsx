@@ -96,7 +96,7 @@ export function LivePlayers({ s }: { s: Server }) {
                 : <button className="btn danger sm" disabled={busy} onClick={() => confirm({ title: `Ban ${p.name}?`, danger: true, action: "Ban player", body: <p>{p.name} will be disconnected and can’t rejoin until you unban them.</p>, onConfirm: () => { act(p.name, "ban", "{n} banned"); } })}><Ban size={12} />Ban</button>}
             </div></td>
           </tr>)}
-          {list.length === 0 && <tr><td colSpan={5}><div className="empty"><p>No players yet. Add the people who should be able to join.</p></div></td></tr>}
+          {list.length === 0 && <tr><td colSpan={5}><p className="muted" style={{ margin: 0, padding: "12px 0" }}>No players yet. Add the people who should be able to join.</p></td></tr>}
           </tbody>
         </table></div>
         <Explain><p className="small faint">{data.running ? "Changes are sent to the running server." : "The server is stopped, so the lists are edited directly."} Names are checked with Mojang (Java) or Xbox via GeyserMC (Bedrock).</p></Explain>

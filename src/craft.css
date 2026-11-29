@@ -219,6 +219,8 @@ th.num .th-sort { width: 100%; text-align: right; }
 .allsrv-t th, .allsrv-t td { padding-left: 8px; padding-right: 8px; }
 /* The selected file must be visible without relying on colour alone: bar + bold text. */
 .cfg-grid > nav .navbtn[aria-current="true"] { box-shadow: inset 3px 0 0 var(--accent); font-weight: 600; color: var(--text); background: var(--raised); }
+/* Dividers span their container (in grid stacks an unstyled <hr> collapsed to a dot). */
+hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; justify-self: stretch; align-self: stretch; }
 /* Short status / warning line and the inline "?" help (UI tidy, v0.2.1). */
 .line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0; }
 .line > .g { flex: none; }
