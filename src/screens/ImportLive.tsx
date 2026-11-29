@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ExternalLink, FolderOpen, FileArchive } from "lucide-react";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { useApp } from "../state";
-import { Note, Tone } from "../components/ui";
+import { Explain, Note, Tone } from "../components/ui";
 import { api, api2, errText, fmtBytes, runJob, type ImportReport, type JobProgress } from "../api";
 import { glyphPng } from "../icons/iconPng";
 
@@ -65,7 +65,7 @@ export function ImportLive() {
                 <label className="check box"><input type="checkbox" checked={eula} onChange={(e) => setEula(e.target.checked)} /><span><strong>I have read and agree to the Minecraft EULA</strong><br /><span className="muted small">We write <code className="mono">eula=true</code> in the copy only after you tick this.</span></span></label>
               </>}
             </>}
-            <Note tone="info">Archives are checked for unsafe paths before extracting. Links inside folders are skipped.</Note>
+            <Explain><p className="small muted" style={{ margin: 0 }}>Archives are checked for unsafe paths before extracting. Links inside folders are skipped.</p></Explain>
             {prog && <div className="stack"><div className="progress" role="progressbar" aria-label="Import progress" aria-valuemin={0} aria-valuemax={prog.steps.length} aria-valuenow={prog.step}><span style={{ ["--p" as string]: (prog.step + (prog.total && prog.done != null ? prog.done / prog.total : 0)) / prog.steps.length }} /></div><span className="small muted">{prog.steps[prog.step]}{prog.total && prog.done != null ? ` · ${fmtBytes(prog.done)} / ${fmtBytes(prog.total)}` : ""}</span></div>}
             {err && <p className="small tone-bad" role="alert">▲ {err}</p>}
             <div className="row"><button className="btn primary" disabled={!rep.supported || running || (!rep.eulaAccepted && !eula)} onClick={start}>{running ? "Importing…" : "Import as a copy"}</button>{running ? <button className="btn" disabled={!job || cancelling} aria-busy={cancelling} title={!job ? "Starting the import…" : undefined} onClick={() => { if (!job) return; setCancelling(true); api.cancelJob(job).then((ok) => { if (!ok) setCancelling(false); }).catch(() => setCancelling(false)); }}>{cancelling ? "Cancelling…" : "Cancel import"}</button> : <button className="btn" onClick={() => go({ name: "home" })}>Cancel</button>}</div>

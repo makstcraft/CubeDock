@@ -5,7 +5,7 @@ import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialo
 import { api, api2, api4, apiSeed, errText, fmtBytes, fmtDate, runJob, type WorldsView } from "../api";
 import { loadSeed, parseSeed, saveSeed, type KnownSeed } from "../seed";
 import { useApp } from "../state";
-import { CopyBtn, Explain, Note, Tip, Tone } from "../components/ui";
+import { CopyBtn, Explain, Line, Note, Tip, Tone } from "../components/ui";
 import type { Server } from "../data/types";
 import { PregenPanel } from "../components/PregenPanel";
 
@@ -72,7 +72,7 @@ export function WorldsLive({ s }: { s: Server }) {
           <button className="btn" disabled={!!busy} onClick={() => importWorld(true)}><Upload size={13} />Import .zip…</button>
           <button className="btn primary" disabled={locked} title={why} onClick={newWorld}><Globe size={13} />New world…</button>
         </div></div>
-      {!v.stopped && <Note tone="info">The server is running. Stop it to switch, reset or export worlds. Importing works while it runs.</Note>}
+      {!v.stopped && <Line tone="info">Stop the server to switch, reset or export. Import works while it runs.</Line>}
       {busy && <p className="small muted" role="status">{busy}</p>}
       <WorldSeed s={s} world={v.current} />
       <PregenPanel s={s} />

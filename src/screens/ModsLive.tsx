@@ -8,7 +8,7 @@ import { Copy } from "lucide-react";
 import { Download, FilePlus, RefreshCw, Search, Trash2 } from "lucide-react";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { useApp } from "../state";
-import { Note, Seg, Tip, Toggle, Tone } from "../components/ui";
+import { Help, Line, Note, Seg, Tip, Toggle, Tone } from "../components/ui";
 import { api3, errText, fmtBytes, runJob, type ModHit, type ModInstalled, type ModUpdate } from "../api";
 import type { Server } from "../data/types";
 
@@ -52,7 +52,7 @@ export function LiveMods({ s }: { s: Server }) {
     <div className="stack-16">
       <div className="spread"><Seg label="Mods view" value={view} onChange={setView} options={[{ v: "installed", l: `Installed (${data.items.length})` }, { v: "browse", l: "Browse Modrinth" }]} />
         <span className="small faint">A backup is made automatically before any change{" "}(Backups tab setting).</span></div>
-      {!stopped && <Note tone="info">The server is running. You can install new {noun}s now; they load after a restart. To turn {noun}s off, update or remove them, stop the server first: Windows keeps their files locked while it runs.</Note>}
+      {!stopped && <Line tone="info" help={<Help label={`Why stop the server first`}>Windows keeps {noun} files locked while the server runs. New {noun}s load after a restart.</Help>}>Running: you can add {noun}s. Stop it to turn off, update or remove them.</Line>}
       {busy && <p className="small muted" role="status">{busy}… {progress.startsWith("Saving") ? "" : progress}</p>}
       {view === "installed" ? (
         <>
