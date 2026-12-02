@@ -69,7 +69,7 @@ export function LivePlayers({ s }: { s: Server }) {
           <input id="add-player" className="input" style={{ maxWidth: 260 }} placeholder="e.g. SamBuilds or .TomOnSwitch" value={raw} disabled={busy} onChange={(e) => { setRaw(e.target.value); setFieldErr(""); }} aria-invalid={!!fieldErr} aria-describedby={fieldErr ? "add-player-err" : "add-player-hint"} />
           <button className="btn primary" type="submit" disabled={busy}>{busy ? <RefreshCw size={13} className="spin" /> : <Plus size={13} />}Add player</button>
         </form>
-        {fieldErr ? <p id="add-player-err" className="small tone-bad" role="alert">▲ {fieldErr}</p> : <Explain><p id="add-player-hint" className="hint">Java names: 3–16 letters, numbers or _. Bedrock names start with a dot{data.running ? "; add Bedrock players while the server is stopped" : ""}. Bedrock players can join once Bedrock support is added in a later version.</p></Explain>}
+        {fieldErr ? <p id="add-player-err" className="small tone-bad" role="alert">▲ {fieldErr}</p> : <Explain><p id="add-player-hint" className="hint">Java names: 3–16 letters, numbers or _. Bedrock names start with a dot{data.running ? "; add Bedrock players while the server is stopped" : ""}.</p></Explain>}
         <Tip id="players">Operators (op) can use admin commands like /gamemode. Only make people you trust operators. With the whitelist on, only listed players can join.</Tip>
         <div className="panel"><table className="t">
           <thead><tr><th>Player</th><th>Status</th><th>Role</th><th>On whitelist</th><th style={{ textAlign: "right" }}>Actions</th></tr></thead>

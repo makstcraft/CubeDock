@@ -174,21 +174,6 @@ export function useTicker(active: boolean, ms: number, max: number) {
   return n;
 }
 
-/** Honest placeholder for parts of the approved UI that arrive in a later version. */
-export function Later({ what, phase, children }: { what: string; phase: string; children?: ReactNode }) {
-  return (
-    <div className="empty" style={{ paddingTop: 48 }}>
-      <span className="tag">Coming in a later version</span>
-      <h2>{what} isn’t available yet</h2>
-      <p style={{ maxWidth: 520 }}>This part of CubeDock arrives with {phase}. Nothing here is set up for you yet{children ? "" : "."}</p>
-      {children}
-    </div>
-  );
-}
-
-/** Small "later" label for a disabled control. */
-export const LaterTag = () => <span className="tag" title="Coming in a later version">Later</span>;
-
 /** Noob mode tip: short, dismissible, shown only when Noob mode is on in Settings. */
 /** True when Noob mode (extra explanations) is on in Settings. */
 export function useNoob() { const { settings } = useApp(); return !!settings?.noobMode; }

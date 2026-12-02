@@ -1,6 +1,6 @@
 // Crop, zoom and position an uploaded picture, then make the 64×64 PNG Minecraft needs.
 import { useEffect, useRef, useState } from "react";
-import { Modal, Seg } from "./ui";
+import { Explain, Seg } from "./ui";
 import { clampCrop, cropPng, defaultCrop, drawCrop, type Crop, type LoadedImage } from "../icons/iconPng";
 
 const VIEW = 224;
@@ -35,10 +35,8 @@ export function IconEditor({ img, name, onCancel, onDone }: { img: LoadedImage; 
     finally { setBusy(false); }
   };
   return (
-    <Modal wide title="Adjust server icon" onClose={onCancel} footer={<>
-      <button className="btn" onClick={() => { setC(defaultCrop(img)); }}>Reset</button>
-      <button className="btn" onClick={onCancel}>Cancel</button>
-      <button className="btn primary" disabled={busy} onClick={save}>Use this icon</button></>}>
+    <section className="box stack-12" aria-labelledby="icon-edit-h" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onCancel(); } }}>
+      <h3 id="icon-edit-h">Adjust server icon</h3>
       <div className="row wrap" style={{ alignItems: "flex-start", gap: 20 }}>
         <div className="stack">
           <canvas ref={big} width={VIEW} height={VIEW} className="icon-crop" tabIndex={0} role="img"
@@ -62,9 +60,14 @@ export function IconEditor({ img, name, onCancel, onDone }: { img: LoadedImage; 
           <p className="eyebrow">How it looks in Minecraft’s server list</p>
           <div className="mcpreview"><canvas ref={small} width={64} height={64} style={{ width: 48, height: 48, background: "#1a1a1a", imageRendering: c.smooth ? "auto" : "pixelated" }} aria-hidden />
             <div style={{ flex: 1 }}><div className="spread"><span>{name || "New Server"}</span></div><div className="motd">A Minecraft Server</div></div></div>
-          <p className="small muted">Minecraft uses a 64×64 PNG. Your original picture is kept in the server’s folder so you can crop it again later.</p>
+          <Explain><p className="small muted">Minecraft uses a 64×64 PNG. Your original picture is kept in the server’s folder so you can crop it again later.</p></Explain>
         </div>
       </div>
-    </Modal>
+      <div className="row">
+        <button className="btn primary" disabled={busy} onClick={save}>Use this icon</button>
+        <button className="btn" onClick={onCancel}>Cancel</button>
+        <button className="btn ghost" onClick={() => { setC(defaultCrop(img)); }}>Reset</button>
+      </div>
+    </section>
   );
 }

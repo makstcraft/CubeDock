@@ -9,7 +9,7 @@ import { glyphPng, loadIconImage, type LoadedImage } from "../icons/iconPng";
 import { IconEditor } from "../components/IconEditor";
 import { softwareOptions, templates } from "../data/content";
 import { ICON_CATS, serverIcons, ServerIcon } from "../icons/serverIcons";
-import { CopyBtn, Explain, LaterTag, Line, Note, Term, Tip, Tone } from "../components/ui";
+import { CopyBtn, Explain, Note, Term, Tip, Tone } from "../components/ui";
 import { DropZone, Stepper } from "../components/widgets";
 import type { Software } from "../data/types";
 
@@ -179,17 +179,17 @@ export function Wizard() {
             <div><b>Happy with recommended choices?</b><div className="small muted">We pick the template, software, memory and joining method from your answers above. You still read the EULA and review everything.</div></div>
             <button className="btn primary" onClick={() => { const id = extras === "mods" ? "modded" : extras === "none" ? "blank" : "survival"; pickTemplate(id); setSw(recommendedSw); setRam(recRam); setMaxP(Math.max(count, 2)); setMethod(DEMO ? "tunnel" : "lan"); setStep(6); }}>Use recommended<ArrowRight size={14} /></button>
           </div>
-          <label className="check"><input type="checkbox" checked={bedrock} disabled={!DEMO} onChange={(e) => setBedrock(e.target.checked)} />
-            <span><strong>Friends on phones, consoles or Windows Bedrock edition will join</strong> {!DEMO && <LaterTag />}<br /><span className="muted small">We’ll add Geyser and check it works with your choices. Not available for most mod setups.</span></span></label>
+          {DEMO && <label className="check"><input type="checkbox" checked={bedrock} onChange={(e) => setBedrock(e.target.checked)} />
+            <span><strong>Friends on phones, consoles or Windows Bedrock edition will join</strong><br /><span className="muted small">We’ll add Geyser and check it works with your choices. Not available for most mod setups.</span></span></label>}
         </div>}
 
         {step === 1 && <div className="stack-16">
           {DEMO ? <Note tone="info">Template contents below are <b>sample data</b>. The real app checks current plugin and mod versions before offering them.</Note>
             : <Note tone="info">A template sets the game settings under <b>Applied now</b> and installs its plugins or mods from Modrinth. On the review step we check each one against your exact software and Minecraft version, and tell you before anything is created if one has no compatible version.</Note>}
           <div className="grid2">
-            {templates.map((x) => (
-              <button key={x.id} className="choice" aria-pressed={tpl === x.id} disabled={!DEMO && !swLive(x.software)} onClick={() => pickTemplate(x.id)}>
-                <div className="row"><ServerIcon id={x.iconId} size={32} /><div><strong>{x.name} {!DEMO && !swLive(x.software) && <LaterTag />}</strong><div className="small muted">{x.forWhat}</div></div></div>
+            {templates.filter((x) => DEMO || swLive(x.software)).map((x) => (
+              <button key={x.id} className="choice" aria-pressed={tpl === x.id} onClick={() => pickTemplate(x.id)}>
+                <div className="row"><ServerIcon id={x.iconId} size={32} /><div><strong>{x.name}</strong><div className="small muted">{x.forWhat}</div></div></div>
               </button>
             ))}
             <button className="choice" aria-pressed={false} onClick={() => { pickTemplate("blank"); setStep(3); }}><strong>Custom</strong><span className="small muted">Skip templates and choose everything yourself.</span></button>
@@ -203,8 +203,7 @@ export function Wizard() {
                 <dt>Bedrock</dt><dd>{t.bedrock === "works" ? <Tone tone="ok">Works</Tone> : t.bedrock === "partial" ? <Tone tone="warn">Works, some features limited</Tone> : <Tone tone="idle">Not supported</Tone>}</dd>
                 <dt>Friends need</dt><dd>{!DEMO && t.id === "modded" ? "The same loader and Minecraft version, plus every mod marked “Friends must install this too” on the review step." : t.friendsNeed}</dd>
                 {DEMO ? t.settings.map((s) => <Fragment key={s.key}><dt>{s.key}</dt><dd>{s.value}</dd></Fragment>)
-                  : <><dt>Applied now</dt><dd>{liveSettings(tpl).length ? liveSettings(tpl).map(([k, v]) => <div key={k} className="mono small">{k}={v}</div>) : "Minecraft defaults"}</dd>
-                    {t.settings.filter((x) => !LIVE_LABELS.includes(x.key)).map((s) => <Fragment key={s.key}><dt>{s.key}</dt><dd className="faint">{s.value} <LaterTag /></dd></Fragment>)}</>}
+                  : <><dt>Applied now</dt><dd>{liveSettings(tpl).length ? liveSettings(tpl).map(([k, v]) => <div key={k} className="mono small">{k}={v}</div>) : "Minecraft defaults"}</dd></>}
               </dl>
               <div className="stack">
                 <p className="eyebrow">Included {t.software === "NeoForge" ? "mods" : "plugins"} {DEMO && "(sample)"}</p>
@@ -233,12 +232,12 @@ export function Wizard() {
                   catch (er) { toast(er instanceof Error ? er.message : "That picture couldn’t be read.", "bad"); } }} />
               </div>
             </div>
+            {editing && <IconEditor img={editing} name={name} onCancel={() => setEditing(null)} onDone={(png, url) => { setCustomPng(png); setCustom(url); setIconOrig(editing); setEditing(null); }} />}
             <div className="icongrid" role="group" aria-label="Icons">
               {icons.map((i) => <button key={i.id} className="iconcell" aria-pressed={!custom && icon === i.id} onClick={() => { setIcon(i.id); setCustom(undefined); setCustomPng(null); }}><ServerIcon id={i.id} size={36} />{i.label}</button>)}
               {icons.length === 0 && <p className="faint">No icons match “{q}”{iconCat !== "all" ? ` in ${iconCat}` : ""}.</p>}
             </div>
-            {custom && <p className="small muted">{DEMO ? "Custom image will be resized to 64×64 pixels, as Minecraft requires." : "Your picture is made into the 64×64 PNG Minecraft requires. The original is kept in the server’s folder."}</p>}
-            {editing && <IconEditor img={editing} name={name} onCancel={() => setEditing(null)} onDone={(png, url) => { setCustomPng(png); setCustom(url); setIconOrig(editing); setEditing(null); }} />}
+            {custom && !editing && <p className="small muted">{DEMO ? "Custom image will be resized to 64×64 pixels, as Minecraft requires." : "Your picture is made into the 64×64 PNG Minecraft requires. The original is kept in the server’s folder."}</p>}
           </div>
           <div className="field" style={{ maxWidth: 520 }}>
             <label htmlFor="wz-seed" style={{ fontWeight: 500 }}>World seed (optional)</label>
@@ -255,10 +254,10 @@ export function Wizard() {
           <Tip id="wizard-software">Not sure? Paper runs plugins and is faster than plain Vanilla. Pick Fabric, Forge or NeoForge only if you want mods that friends also install.</Tip>
           <Note tone="ok" title={`Recommended: ${recommendedSw}`}>{recommendedSw === "Paper" ? "Runs Bukkit plugins and handles more players than Vanilla with the same gameplay." : recommendedSw === "NeoForge" ? "Most popular content mods for 1.21.1 are built for NeoForge." : "Exactly the game Mojang ships, with no add-ons."}</Note>
           <div className="panel" role="radiogroup" aria-label="Server software"><table className="t"><tbody>
-            {softwareOptions.filter((o) => showAdv || !o.advanced).map((o) => (
+            {softwareOptions.filter((o) => (showAdv || !o.advanced) && (DEMO || swLive(o.name))).map((o) => (
               <tr key={o.name} className={swLive(o.name) ? "clickable" : undefined} onClick={() => swLive(o.name) && setSw(o.name as Software)} >
                 <td style={{ width: 28 }}><input type="radio" name="sw" checked={sw === o.name} disabled={!swLive(o.name)} onChange={() => setSw(o.name as Software)} aria-label={o.name} /></td>
-                <td style={{ width: 130 }}><b>{o.name}</b> {o.name === recommendedSw && <span className="tag accent">Recommended</span>} {!swLive(o.name) && <LaterTag />}</td>
+                <td style={{ width: 130 }}><b>{o.name}</b> {o.name === recommendedSw && <span className="tag accent">Recommended</span>}</td>
                 <td style={{ width: 90 }}><span className="tag">{o.kind}</span></td>
                 <td className="muted">{o.desc} {o.advanced && <span className="tag warn">Advanced</span>}</td>
               </tr>))}
@@ -293,13 +292,9 @@ export function Wizard() {
         </div>}
 
         {step === 5 && <div className="stack-16">
-          <p className="muted">{DEMO ? "You can change or add methods later in the server’s Connect tab." : "In this version, players on this PC and your home network can join. Tunnels, public IP and domains arrive in a later version."}</p>
-          <div className="grid2">{JOIN_METHODS.map(([v, l, tg, d]) => {
-            const soon = !DEMO && v !== "lan";
-            return <button key={v} className="choice" aria-pressed={DEMO ? method === v : viewJoin === v} aria-describedby={soon ? "join-soon" : undefined} onClick={() => { setViewJoin(v); if (!soon) setMethod(v); }}><div className="row"><strong>{l}</strong>{tg && <span className={`tag ${tg === "Recommended" ? "accent" : ""}`}>{tg}</span>}{soon && <span className="tag">Not available yet</span>}</div><span className="small muted">{d}</span></button>;
-          })}</div>
-          {!DEMO && viewJoin !== "lan" && <div id="join-soon" role="status"><Line tone="info">CubeDock can’t set this up yet. The server starts as Same Wi-Fi; see its Connect tab.</Line></div>}
-          {!DEMO && viewJoin === "lan" && <div role="status"><Explain><p className="small muted" style={{ margin: 0 }}>Players on this PC and your home network can join. The addresses are in the server’s Connect tab.</p></Explain></div>}
+          <Explain><p className="muted">You can change this later in the server’s Connect tab.</p></Explain>
+          <div className="grid2">{JOIN_METHODS.filter(([v]) => DEMO || v === "lan").map(([v, l, tg, d]) =>
+            <button key={v} className="choice" aria-pressed={DEMO ? method === v : viewJoin === v} onClick={() => { setViewJoin(v); setMethod(v); }}><div className="row"><strong>{l}</strong>{tg && <span className={`tag ${tg === "Recommended" ? "accent" : ""}`}>{tg}</span>}</div><span className="small muted">{d}</span></button>)}</div>
         </div>}
 
         {step === 6 && <div className="stack-16">
@@ -435,7 +430,6 @@ export function ImportServer() {
 
 /** server.properties values each template sets. Display only: the backend applies the same
  *  list from src-tauri/src/templates.rs (keep the two in step). */
-const LIVE_LABELS = ["Difficulty", "Game mode", "PvP", "View distance", "Mob spawning", "Max players", "Whitelist", "Backups", "Spawn protection", "Max tick time", "Loader", "Starting point"];
 export function liveSettings(tpl: string): [string, string][] {
   switch (tpl) {
     case "survival": return [["gamemode", "survival"], ["difficulty", "normal"], ["pvp", "true"], ["view-distance", "10"], ["white-list", "true"], ["enforce-whitelist", "true"]];

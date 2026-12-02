@@ -8,7 +8,7 @@ import { useApp } from "./state";
 import { pc, statusInfo } from "./data/servers";
 import { api, DEMO, errText, on, reserves } from "./api";
 import { ServerIcon } from "./icons/serverIcons";
-import { ConfirmHost, Later, Modal, Toasts } from "./components/ui";
+import { ConfirmHost, Modal, Toasts } from "./components/ui";
 import { EulaGate } from "./components/EulaGate";
 import { JavaGate } from "./components/JavaGate";
 import { Home } from "./screens/Home";
@@ -89,7 +89,7 @@ function Rail() {
       </div>
       <div className="rail-nav">
         <button className="navbtn" title="All servers" aria-current={cur("home")} onClick={() => go({ name: "home" })}><HomeIcon size={15} /><span className="lbl">All servers</span></button>
-        <button className="navbtn" title="Fix a problem" aria-current={cur("fix")} onClick={() => go({ name: "fix" })}><Wrench size={15} /><span className="lbl">Fix a problem</span></button>
+        {DEMO && <button className="navbtn" title="Fix a problem" aria-current={cur("fix")} onClick={() => go({ name: "fix" })}><Wrench size={15} /><span className="lbl">Fix a problem</span></button>}
         <button className="navbtn" title="Import a server" aria-current={cur("import")} onClick={() => go({ name: "import" })}><FolderInput size={15} /><span className="lbl">Import a server</span></button>
         <button className="navbtn" title="Settings" aria-current={cur("settings")} onClick={() => go({ name: "settings" })}><Cog size={15} /><span className="lbl">Settings</span></button>
       </div>
@@ -163,7 +163,7 @@ export default function App() {
           {view.name === "wizard" && <Wizard />}
           {view.name === "import" && (DEMO ? <ImportServer /> : <ImportLive />)}
           {view.name === "server" && <ServerScreen id={view.id} tab={view.tab} />}
-          {view.name === "fix" && (DEMO ? <Troubleshooter initialId={view.id} /> : <div className="scroll"><div className="page"><h1 className="sr-only">Fix a problem</h1><Later what="Fix a problem" phase="the troubleshooting update">{" For now, the console on each server’s Overview shows its errors."}</Later></div></div>)}
+          {view.name === "fix" && (DEMO ? <Troubleshooter initialId={view.id} /> : <Home />)}
           {view.name === "settings" && <Settings />}
           </div>
         </main>

@@ -34,7 +34,7 @@ export function CommandPalette() {
   const cmds: Cmd[] = useMemo(() => [
     { id: "home", label: "All servers", group: "Go to", run: () => go({ name: "home" }) },
     { id: "new", label: "Create server", group: "Actions", keywords: "new wizard add", run: () => go({ name: "wizard" }) },
-    { id: "fix", label: "Fix a problem", group: "Actions", keywords: "troubleshoot diagnose crash", run: () => go({ name: "fix" }) },
+    ...(DEMO ? [{ id: "fix", label: "Fix a problem", group: "Actions", keywords: "troubleshoot diagnose crash", run: () => go({ name: "fix" }) }] : []),
     { id: "import", label: "Import a server", group: "Actions", run: () => go({ name: "import" }) },
     { id: "settings", label: "App settings", group: "Go to", keywords: "preferences", run: () => go({ name: "settings" }) },
     { id: "theme", label: `Switch to ${theme === "dark" ? "light" : "dark"} theme`, group: "Actions", keywords: "appearance mode", run: () => setTheme(theme === "dark" ? "light" : "dark") },

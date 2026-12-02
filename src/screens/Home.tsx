@@ -90,7 +90,7 @@ export function Home() {
         <div className="row wrap">
           <CustomiseBar ed={ed} extra={<Seg label="Layout density" value={x.density} onChange={(d: Density) => { ed.changeExtra({ ...x, density: d }); ed.setSay(`Density: ${d}.`); }} options={[{ v: "comfortable", l: "Comfortable" }, { v: "compact", l: "Compact" }]} />} />
           {!ed.editing && <>
-          <button className="btn" onClick={() => go({ name: "fix" })}><Wrench size={14} />Fix a problem</button>
+          {DEMO && <button className="btn" onClick={() => go({ name: "fix" })}><Wrench size={14} />Fix a problem</button>}
           <button className="btn primary" onClick={() => go({ name: "wizard" })}><Plus size={14} />Create server</button>
           </>}
         </div>

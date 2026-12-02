@@ -5,7 +5,7 @@ import { api, DEMO, errText, type AppInfo, type RuntimeDto } from "../api";
 import { usePc } from "../App";
 import { useApp } from "../state";
 import { pc } from "../data/servers";
-import { LaterTag, Seg, Toggle } from "../components/ui";
+import { Seg, Toggle } from "../components/ui";
 import { AppUpdatePanel } from "../components/AppUpdate";
 
 export function Settings() {
@@ -46,21 +46,16 @@ export function Settings() {
               try { const d = await openDialog({ directory: true, multiple: false, title: "Choose a folder for new servers" }); if (typeof d === "string") { await saveSettings({ serversDir: d }); toast("New servers will be created in that folder"); } }
               catch (e) { toast(errText(e), "bad"); } }}>Change…</button></Row>}
       </section>
-      <section className="panel"><div className="panel-h"><h3>Network</h3></div>
-        {DEMO ? <>
+      {DEMO && <section className="panel"><div className="panel-h"><h3>Network</h3></div>
+        <>
         <Row title="Outside connection checker" help="Uses an external service to test if your server is reachable from the internet. Sends only your public IP and port."><Toggle on={checker} onChange={setChecker} label="Outside checker" /></Row>
         <Row title="playit.gg account" help="Not linked."><button className="btn sm">Link playit.gg account</button></Row>
         <Row title="Remove rules this app created" help="Firewall rules and UPnP mappings for all servers."><button className="btn danger sm" onClick={() => toast("No firewall or router rules to remove (mockup)", "info")}>Review rules…</button></Row>
-        </> : <>
-        <Row title="Outside connection checker" help="Uses an external service to test if your server is reachable from the internet. Not set up yet."><span className="row"><LaterTag /><Toggle on={false} disabled onChange={() => {}} label="Outside checker (not available yet)" /></span></Row>
-        <Row title="playit.gg account" help="Not linked."><button className="btn sm" disabled>Link playit.gg account <LaterTag /></button></Row>
-        <Row title="Remove rules this app created" help="This version creates no firewall or router rules."><button className="btn danger sm" disabled>Review rules… <LaterTag /></button></Row>
-        </>}
-      </section>
+        </>
+      </section>}
       <section className="panel"><div className="panel-h"><h3>Updates & Java</h3></div>
         {DEMO ? <Row title="Check for app and server updates" help="Never installs without asking."><Toggle on={updates} onChange={setUpdates} label="Check updates" /></Row>
-          : <>{info && <AppUpdatePanel version={info.version} dev={info.dev} />}
-            <Row title="Check for server updates" help="Never installs without asking. Automatic checks for server software arrive in a later version; each server's Update button works now."><span className="row"><LaterTag /><Toggle on={false} disabled onChange={() => {}} label="Check server updates (not available yet)" /></span></Row></>}
+          : <>{info && <AppUpdatePanel version={info.version} dev={info.dev} />}</>}
         {DEMO ? <Row title="Java runtimes" help="Java 21 (2 servers), Java 17 (1 server). Installed and chosen automatically."><button className="btn sm">Manage Java versions</button></Row>
           : <div style={{ padding: "12px 14px" }} className="stack">
               <div><b>Java runtimes</b><div className="small muted">Eclipse Temurin, downloaded and chosen automatically. Private to this app; your system Java is never changed.</div></div>

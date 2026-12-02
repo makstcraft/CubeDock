@@ -8,7 +8,7 @@ import { backups as sampleBackups, configEntries, fileTree, mods as sampleMods, 
 import { ServerIcon } from "../icons/serverIcons";
 import { CustomiseBar, LayoutGrid, useLayoutEditor } from "../components/Customise";
 import { copyOverview, loadOverview, saveOverview, type SectionDef, type Slot } from "../layout";
-import { Address, Later, Modal, Note, Seg, Spark, Status, Toggle, Tone, Term } from "../components/ui";
+import { Address, Explain, Modal, Note, Seg, Spark, Status, Toggle, Tone, Term } from "../components/ui";
 import { BedrockTab, ConnectTab } from "./Connect";
 import { LiveConnect } from "./LiveConnect";
 import { LiveBackups, LiveConfig, LiveFiles, LivePlayers, LostEdits } from "./ServerLive";
@@ -31,11 +31,12 @@ export function useNarrow(px: number) {
   useEffect(() => { const m = window.matchMedia(q); const f = () => setN(m.matches); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, [q]);
   return n;
 }
-const tabs: { id: ServerTab; label: string }[] = [
+// Tabs that aren't built yet aren't shown at all (no greyed tabs or "Later" pages).
+const tabs: { id: ServerTab; label: string }[] = ([
   { id: "overview", label: "Overview" }, { id: "connect", label: "Connect" }, { id: "bedrock", label: "Bedrock players" },
   { id: "mods", label: "Plugins & mods" }, { id: "players", label: "Players" }, { id: "config", label: "Server settings" },
   { id: "files", label: "Files" }, { id: "worlds", label: "Worlds" }, { id: "map", label: "Map" }, { id: "backups", label: "Backups" }, { id: "performance", label: "Performance" },
-];
+] as { id: ServerTab; label: string }[]).filter((t) => DEMO || LIVE_TABS.includes(t.id));
 
 export function ServerScreen({ id, tab }: { id: string; tab: ServerTab }) {
   // Narrow windows: keep the current tab in view, and show fades where more tabs are hidden.
@@ -96,15 +97,15 @@ export function ServerScreen({ id, tab }: { id: string; tab: ServerTab }) {
         {narrow ? <>
           {tabs.filter((t) => PRIMARY_TABS.includes(t.id) || t.id === tab).map((t) => <button key={t.id} className="tab" aria-current={tab === t.id ? "page" : undefined} onClick={() => go({ name: "server", id: s.id, tab: t.id })}>{t.label}</button>)}
           <details className="tabmore" ref={moreRef}><summary className="tab">More<span aria-hidden> ▾</span></summary>
-            <div className="tabmore-menu" role="group" aria-label="More sections">{tabs.filter((t) => !PRIMARY_TABS.includes(t.id) && t.id !== tab).map((t) => <button key={t.id} className="ctxitem" onClick={() => { moreRef.current?.removeAttribute("open"); go({ name: "server", id: s.id, tab: t.id }); }}>{t.label}{!DEMO && !LIVE_TABS.includes(t.id) ? <span className="ctxhint">Later</span> : null}</button>)}</div>
+            <div className="tabmore-menu" role="group" aria-label="More sections">{tabs.filter((t) => !PRIMARY_TABS.includes(t.id) && t.id !== tab).map((t) => <button key={t.id} className="ctxitem" onClick={() => { moreRef.current?.removeAttribute("open"); go({ name: "server", id: s.id, tab: t.id }); }}>{t.label}</button>)}</div>
           </details>
-        </> : tabs.map((t, i) => [i === 3 || i === 5 ? <span key={"sep" + i} className="tabsep" aria-hidden /> : null, <button key={t.id} className="tab" aria-current={tab === t.id ? "page" : undefined} onClick={() => go({ name: "server", id: s.id, tab: t.id })} style={!DEMO && !LIVE_TABS.includes(t.id) ? { color: "var(--text-3)" } : undefined} title={!DEMO && !LIVE_TABS.includes(t.id) ? "Coming in a later version" : undefined}>{t.label}{DEMO && t.id === "mods" && s.id === "survival" && <span className="tag warn" style={{ height: 16 }}>1<span className="sr-only"> update available</span></span>}</button>])}
+        </> : tabs.map((t, i) => [i === 3 || i === 5 ? <span key={"sep" + i} className="tabsep" aria-hidden /> : null, <button key={t.id} className="tab" aria-current={tab === t.id ? "page" : undefined} onClick={() => go({ name: "server", id: s.id, tab: t.id })}>{t.label}{DEMO && t.id === "mods" && s.id === "survival" && <span className="tag warn" style={{ height: 16 }}>1<span className="sr-only"> update available</span></span>}</button>])}
       </nav>
       <div className="scroll"><div className="page">
-        {!DEMO && !LIVE_TABS.includes(tab) ? <Later what={tabs.find((t) => t.id === tab)!.label} phase={laterPhase[tab]} /> : <>
+        {!DEMO && !LIVE_TABS.includes(tab) ? <LiveOverview s={s} /> : <>
         {tab === "overview" && (DEMO ? <Overview s={s} /> : <LiveOverview s={s} />)}
         {tab === "connect" && (DEMO ? <ConnectTab s={s} /> : <LiveConnect s={s} />)}
-        {tab === "bedrock" && (DEMO ? <BedrockTab s={s} /> : <Later what="Bedrock players" phase="Phase 4 (connections)"><p className="muted" style={{ maxWidth: 520 }}>Phones, consoles and Windows 10/11 Edition can’t join this server yet. Nothing is installed.</p></Later>)}
+        {tab === "bedrock" && DEMO && <BedrockTab s={s} />}
         {tab === "mods" && (DEMO ? <Mods s={s} /> : <LiveMods s={s} />)}
         {tab === "players" && (DEMO ? <Players /> : <LivePlayers s={s} />)}
         {tab === "config" && (DEMO ? <Config /> : <LiveConfig s={s} />)}
@@ -112,7 +113,7 @@ export function ServerScreen({ id, tab }: { id: string; tab: ServerTab }) {
         {tab === "worlds" && !DEMO && <WorldsLive s={s} />}
         {tab === "map" && (DEMO ? <Note tone="info" title="Map needs the desktop app">The map is drawn from real world files, so the browser preview has nothing to show.</Note> : s.software === "Velocity" ? <Note tone="info" title="No map on a proxy">Velocity passes players on to other servers and has no world of its own.</Note> : <MapLive s={s} />)}
         {tab === "backups" && (DEMO ? <Backups /> : <LiveBackups s={s} />)}
-        {tab === "performance" && (DEMO ? <Performance s={s} /> : <Later what="Performance tuning" phase="Phase 3E (one-click optimisation)"><p className="muted" style={{ maxWidth: 520 }}>Live TPS, tick time, memory and CPU are on Overview. Nothing on this server has been changed for performance.</p></Later>)}
+        {tab === "performance" && DEMO && <Performance s={s} />}
         </>}
       </div></div>
     </>
@@ -432,12 +433,6 @@ function Performance({ s }: { s: Server }) {
   );
 }
 
-const laterPhase: Record<ServerTab, string> = {
-  overview: "", connect: "the connecting-players update", bedrock: "the connecting-players update",
-  mods: "the plugins and mods update", players: "the server management update", config: "the server management update",
-  files: "the server management update", worlds: "the server tools update", map: "the world map update", backups: "the server management update", performance: "the performance update",
-};
-
 /** Overview with real numbers only. Values the software can't report show "Not available". */
 /** Overview sections. Locked ones can show errors or safety warnings, so they can't be hidden. */
 const OVERVIEW_DEFS: SectionDef[] = [
@@ -453,12 +448,13 @@ function CopyLayout({ from, others, slots, onDone }: { from: Server; others: Ser
   const { toast } = useApp();
   const [pick, setPick] = useState<string[]>([]);
   return (
-    <Modal title="Copy this layout to other servers" onClose={onDone}
-      footer={<><button className="btn" onClick={onDone}>Cancel</button><button className="btn primary" disabled={!pick.length} onClick={() => { copyOverview(slots, pick); toast(`Layout from ${from.name} copied to ${pick.length} ${pick.length === 1 ? "server" : "servers"}.`); onDone(); }}>Copy layout</button></>}>
-      <p className="muted">Copies the layout you are editing (order, widths, shown and hidden sections). Their current layouts are replaced. “Always shown” sections stay visible everywhere.</p>
+    <section className="box stack-12" aria-labelledby="copy-layout-h">
+      <h3 id="copy-layout-h">Copy this layout to</h3>
+      <Explain><p className="small muted">Their current layouts are replaced. “Always shown” sections stay visible everywhere.</p></Explain>
       <fieldset style={{ border: 0, padding: 0, margin: 0 }}><legend className="sr-only">Servers</legend>
-        <div className="stack">{others.map((o) => <label key={o.id} className="check"><input type="checkbox" checked={pick.includes(o.id)} onChange={(e) => setPick(e.target.checked ? [...pick, o.id] : pick.filter((x) => x !== o.id))} /><span>{o.name}</span></label>)}</div></fieldset>
-    </Modal>
+        <div className="row wrap">{others.map((o) => <label key={o.id} className="check"><input type="checkbox" checked={pick.includes(o.id)} onChange={(e) => setPick(e.target.checked ? [...pick, o.id] : pick.filter((x) => x !== o.id))} /><span>{o.name}</span></label>)}</div></fieldset>
+      <div className="row"><button className="btn primary sm" disabled={!pick.length} onClick={() => { copyOverview(slots, pick); toast(`Layout from ${from.name} copied to ${pick.length} ${pick.length === 1 ? "server" : "servers"}.`); onDone(); }}>Copy layout</button><button className="btn ghost sm" onClick={onDone}>Cancel</button></div>
+    </section>
   );
 }
 
@@ -520,12 +516,12 @@ function LiveOverview({ s }: { s: Server }) {
   );
   return (
     <div className="stack-16">
-      <div className="spread wrap"><h2 className="sr-only">Overview</h2><span /><div className="row wrap">{ed.editing && others.length > 0 && <button className="btn" onClick={() => setCopying(true)}>Copy layout to other servers…</button>}<CustomiseBar ed={ed} /></div></div>
+      <div className="spread wrap"><h2 className="sr-only">Overview</h2><span /><div className="row wrap">{ed.editing && others.length > 0 && <button className="btn" aria-expanded={copying} onClick={() => setCopying(!copying)}>Copy layout to other servers</button>}<CustomiseBar ed={ed} /></div></div>
       {isNew && <div className="box spread"><div><b>Your server is installed. Next: start it.</b><div className="small muted">Players on this PC join from Minecraft: Multiplayer → Add Server → <span className="mono">localhost:{s.javaPort}</span></div></div></div>}
+      {copying && ed.editing && <CopyLayout from={s} others={others} slots={ed.slots} onDone={() => setCopying(false)} />}
       <LostEdits s={s} />
       {s.status === "crashed" && <Note tone="bad" title="The server crashed"><div className="row wrap"><span className="mono small">{s.crash ?? "It stopped unexpectedly."}</span><span className="small muted">The console below shows the last lines it printed.</span><CrashReportButton id={s.id} /></div></Note>}
       <LayoutGrid ed={ed} defs={OVERVIEW_DEFS} render={render} />
-      {copying && <CopyLayout from={s} others={others} slots={ed.slots} onDone={() => setCopying(false)} />}
     </div>
   );
 }
