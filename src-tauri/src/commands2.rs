@@ -228,6 +228,14 @@ pub fn backup_restore(app: AppHandle, st: St, id: String, backup_id: String) -> 
     }))
 }
 
+/// True when this backup was made while the server ran with LuckPerms: its roles are in an
+/// export file that must be brought back with `lp import`.
+#[tauri::command]
+pub fn backup_roles_export_only(st: St, id: String, backup_id: String) -> Result<bool> {
+    let dir = st.server_dir(&id)?;
+    Ok(backups::has_lp_export_only(&backups::dir_for(&dir), &backup_id))
+}
+
 #[tauri::command]
 pub fn backup_delete(st: St, id: String, backup_id: String) -> Result<()> {
     let dir = st.server_dir(&id)?;

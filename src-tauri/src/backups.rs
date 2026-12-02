@@ -105,6 +105,20 @@ pub fn lp_h2_files(server_dir: &Path) -> Vec<String> {
         .map(|n| format!("plugins/LuckPerms/{n}")).collect()
 }
 
+/// True when the backup holds a LuckPerms export but not its database (made while running).
+pub fn has_lp_export_only(bdir: &Path, id: &str) -> bool {
+    let Some(b) = list(bdir).into_iter().find(|b| b.id == id) else { return false };
+    let Ok(z) = std::fs::File::open(bdir.join(&b.file)).map_err(|_| ()).and_then(|f| zip::ZipArchive::new(f).map_err(|_| ())) else { return false };
+    let export = format!("plugins/LuckPerms/{LP_EXPORT}.json.gz");
+    let mut has_export = false;
+    for n in z.file_names() {
+        if n.eq_ignore_ascii_case(&export) { has_export = true; }
+        let l = n.to_ascii_lowercase();
+        if l.starts_with("plugins/luckperms/luckperms-h2") && l.ends_with(".db") { return false; }
+    }
+    has_export
+}
+
 /// Zip `server_dir` into a new backup. `progress(bytes_done, bytes_total)`.
 pub fn create(server_dir: &Path, bdir: &Path, reason: &str, note: Option<String>, progress: impl FnMut(u64, u64), cancel: impl Fn() -> bool) -> Result<Backup> {
     create_skipping(server_dir, bdir, reason, note, &[], progress, cancel)
@@ -265,6 +279,7 @@ mod tests {
         let names: Vec<String> = zip::ZipArchive::new(std::fs::File::open(bd.join(&b.file)).unwrap()).unwrap().file_names().map(String::from).collect();
         assert!(names.contains(&"plugins/LuckPerms/cubedock-backup.json.gz".to_string()));
         assert!(!names.iter().any(|n| n.ends_with(".mv.db")));
+        assert!(has_lp_export_only(&bd, &b.id));
         std::fs::write(lp.join("luckperms-h2-v2.mv.db"), b"db2").unwrap();
         restore(&s, &bd, &b.id, |_, _| {}).unwrap();
         assert_eq!(std::fs::read(lp.join("luckperms-h2-v2.mv.db")).unwrap(), b"db2");

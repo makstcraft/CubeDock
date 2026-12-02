@@ -316,6 +316,7 @@ export function LiveBackups({ s }: { s: Server }) {
   const { toast, confirm, refresh } = useApp();
   const { data, err, reload } = useLoad(() => api2.backups(s.id), [s.id]);
   const [busy, setBusy] = useState<string | null>(null);
+  const [rolesNote, setRolesNote] = useState<string | null>(null); // after restoring a backup made while running
   const [set, setSet] = useState<BackupSettings | null>(null);
   useEffect(() => { if (data) setSet(data.settings); }, [data]);
   const saveSet = (n: BackupSettings) => { setSet(n); api2.backupSettings(s.id, n).catch((e) => { toast(errText(e), "bad"); reload(); }); };
@@ -329,7 +330,11 @@ export function LiveBackups({ s }: { s: Server }) {
     body: <div className="stack"><p>The server stops, and the world goes back to how it was at <b>{fmtDate(b.created)}</b>.</p><p className="muted">First we save the current world as a new backup, so you can undo this.</p></div>,
     onConfirm: async () => {
       setBusy("Restoring…");
-      try { await runJob(() => api2.backupRestore(s.id, b.id), (p) => setBusy(`${p.steps[p.step]}…`)); toast(`Restored ${fmtDate(b.created)}. Current state saved first.`); await reload(); await refresh(); }
+      try {
+        const rolesLater = await api2.backupRolesExportOnly(s.id, b.id).catch(() => false);
+        await runJob(() => api2.backupRestore(s.id, b.id), (p) => setBusy(`${p.steps[p.step]}…`));
+        setRolesNote(rolesLater ? "Roles weren't restored. To bring them back, start the server and run lp import cubedock-backup in the console." : null);
+        toast(`Restored ${fmtDate(b.created)}. Current state saved first.`); await reload(); await refresh(); }
       catch (e) { toast(errText(e), "bad"); await reload(); } finally { setBusy(null); }
     },
   });
@@ -340,6 +345,7 @@ export function LiveBackups({ s }: { s: Server }) {
       <div className="stack-16">
         <div className="spread"><div><h2>Backups</h2><p className="small muted">{data ? <>Saved to <span className="mono">{data.folder}</span> · {fmtBytes(data.usedBytes)} used</> : "…"}</p></div>
           <button className="btn primary" disabled={!!busy} onClick={now}>{busy ? <><RefreshCw size={13} className="spin" />{busy}</> : <><Archive size={13} />Back up now</>}</button></div>
+        {rolesNote && <p className="small" role="status">{rolesNote}</p>}
         {s.status === "running" && <Explain><p className="small faint">The server keeps running. It saves the world and pauses autosave while the copy is made.</p></Explain>}
         {data && data.freeBytes != null && data.freeBytes < data.estimateBytes + 1e9 && <Note tone="bad" title="Not enough disk space for a backup">A backup can need up to {fmtBytes(data.estimateBytes)} plus 1 GB spare, and only {fmtBytes(data.freeBytes)} is free on this drive. Remove old backups or free some space first.</Note>}
         {data && data.freeBytes != null && data.freeBytes >= data.estimateBytes + 1e9 && data.freeBytes < data.estimateBytes * 3 + 5e9 && <Note tone="warn" title="Disk space is getting low">{fmtBytes(data.freeBytes)} free. Each backup of this server can take up to {fmtBytes(data.estimateBytes)}.</Note>}

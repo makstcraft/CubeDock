@@ -162,7 +162,7 @@ pub fn run() {
             commands::server_metrics, commands::delete_server, commands::open_server_folder, commands::open_link,
             commands::list_runtimes, commands::remove_runtime, commands::find_leftovers, commands::end_leftover,
             commands::active_servers, commands::unregister_server, commands::rename_server, commands::console_sessions, commands::console_session, commands::crash_report, commands::quit_app, appupdate::app_stop_for_update, appupdate::app_update_aborted,commands::window_action,
-            commands2::backups_list, commands2::backups_settings, commands2::backup_now, commands2::backup_restore, commands2::backup_delete, commands2::backups_cleanup,
+            commands2::backups_list, commands2::backups_settings, commands2::backup_now, commands2::backup_restore, commands2::backup_delete, commands2::backup_roles_export_only,commands2::backups_cleanup,
             commands2::props_get, commands2::props_save, commands2::config_files, commands2::config_read, commands2::config_set_values, commands2::config_save_raw,
             commands2::files_list, commands2::file_read, commands2::file_write, commands2::file_delete,
             commands2::players_list, commands2::player_action, commands2::whitelist_set,

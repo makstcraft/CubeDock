@@ -315,6 +315,7 @@ export const api2 = {
   backupSettings: (id: string, settings: BackupSettings) => invoke<void>("backups_settings", { id, settings }),
   backupNow: (id: string, note?: string) => invoke<string>("backup_now", { id, note: note ?? null }),
   backupRestore: (id: string, backupId: string) => invoke<string>("backup_restore", { id, backupId }),
+  backupRolesExportOnly: (id: string, backupId: string) => invoke<boolean>("backup_roles_export_only", { id, backupId }),
   backupDelete: (id: string, backupId: string) => invoke<void>("backup_delete", { id, backupId }),
   tick: (id: string) => invoke<TickInfo>("server_tick", { id }),
   memoryBudget: () => invoke<{ totalMb: number; availableMb: number; serversMb: number }>("memory_budget"),
