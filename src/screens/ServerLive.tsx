@@ -12,7 +12,7 @@ import { Stepper } from "../components/widgets";
 import { api, api2, errText, fmtBytes, fmtDate, runJob, type BackupItem, type BackupSettings, type ConfigFileRef, type FileNode, type PlayerAction, type PlayerRow, type PropEntry, type Scalar } from "../api";
 import type { Server } from "../data/types";
 import { openMenu, type MenuItem } from "../components/ContextMenu";
-import { Copy, ExternalLink, FolderOpen, MessageSquare } from "lucide-react";
+import { Copy, ExternalLink, FolderOpen, MessageSquare, MoreHorizontal } from "lucide-react";
 import { MotdEditor } from "../components/MotdEditor";
 import { useSafetyBackup } from "../components/SaveProgress";
 import { useNarrow } from "./Server";
@@ -73,7 +73,7 @@ export function LivePlayers({ s }: { s: Server }) {
         <Tip id="players">Operators (op) can use admin commands like /gamemode. Only make people you trust operators. With the whitelist on, only listed players can join.</Tip>
         <div className="panel"><table className="t">
           <thead><tr><th>Player</th><th>Status</th><th>Role</th><th>On whitelist</th><th style={{ textAlign: "right" }}>Actions</th></tr></thead>
-          <tbody>{list.map((p) => <tr key={p.name} className={p.name === justAdded ? "just-added" : undefined} onContextMenu={(e) => { const banIt = () => confirm({ title: `Ban ${p.name}?`, danger: true, action: "Ban player", body: <p>{p.name} will be disconnected and can’t rejoin until you unban them.</p>, onConfirm: () => { act(p.name, "ban", "{n} banned"); } }); const items: MenuItem[] = [
+          <tbody>{list.map((p) => { const menu = (e: React.MouseEvent) => { const banIt = () => confirm({ title: `Ban ${p.name}?`, danger: true, action: "Ban player", body: <p>{p.name} will be disconnected and can’t rejoin until you unban them.</p>, onConfirm: () => { act(p.name, "ban", "{n} banned"); } }); const items: MenuItem[] = [
               { label: "Copy name", icon: <Copy size={14} />, onSelect: () => copyText(p.name, toast) },
               { sep: true },
               ...(!p.whitelisted && !p.banned ? [{ label: "Add to whitelist", onSelect: () => act(p.name, "whitelistAdd", "{n} added to whitelist"), disabled: busy }] : []),
@@ -82,20 +82,17 @@ export function LivePlayers({ s }: { s: Server }) {
               ...(p.online ? [{ label: "Kick", icon: <UserMinus size={14} />, onSelect: () => act(p.name, "kick", "{n} kicked. They can rejoin."), disabled: busy }] : []),
               { sep: true },
               p.banned ? { label: "Unban", onSelect: () => act(p.name, "unban", "{n} unbanned"), disabled: busy } : { label: "Ban…", icon: <Ban size={14} />, danger: true, onSelect: banIt, disabled: busy },
-            ]; openMenu(e, items); }}>
+            ]; openMenu(e, items); }; return <tr key={p.name} className={p.name === justAdded ? "just-added" : undefined} onContextMenu={menu}>
             <td><b>{p.name}</b> <span className="tag">{p.platform}</span></td>
             <td>{p.banned ? <Tone tone="bad" glyph="⛔">Banned</Tone> : p.online ? <Tone tone="ok">Online</Tone> : <Tone tone="idle">Offline</Tone>}</td>
             <td>{p.op ? <span className="row" style={{ gap: 4 }}><Crown size={13} className="tone-warn" /><Term tip="Operators can use admin commands like /gamemode and /ban.">Operator</Term></span> : <span className="muted">Player</span>}</td>
             <td>{p.whitelisted ? "Yes" : <span className="muted">No</span>}</td>
-            <td><div className="row" style={{ justifyContent: "flex-end" }}>
-              {!p.whitelisted && !p.banned && <button className="btn sm" disabled={busy} onClick={() => act(p.name, "whitelistAdd", "{n} added to whitelist")}>Add to whitelist</button>}
-              {p.whitelisted && <button className="btn ghost sm" disabled={busy} onClick={() => act(p.name, "whitelistRemove", "{n} removed from whitelist")}>Remove</button>}
-              {!p.banned && <button className="btn sm" disabled={busy} onClick={() => act(p.name, p.op ? "deop" : "op", p.op ? "{n} is no longer an operator" : "{n} is now an operator")}>{p.op ? "Remove op" : "Make op"}</button>}
+            <td><div className="row" style={{ justifyContent: "flex-end", flexWrap: "nowrap" }}>
               {p.online && <button className="btn sm" disabled={busy} onClick={() => act(p.name, "kick", "{n} kicked. They can rejoin.")}><UserMinus size={12} />Kick</button>}
-              {p.banned ? <button className="btn sm" disabled={busy} onClick={() => act(p.name, "unban", "{n} unbanned")}>Unban</button>
-                : <button className="btn danger sm" disabled={busy} onClick={() => confirm({ title: `Ban ${p.name}?`, danger: true, action: "Ban player", body: <p>{p.name} will be disconnected and can’t rejoin until you unban them.</p>, onConfirm: () => { act(p.name, "ban", "{n} banned"); } })}><Ban size={12} />Ban</button>}
+              {!p.whitelisted && !p.banned && <button className="btn sm" disabled={busy} onClick={() => act(p.name, "whitelistAdd", "{n} added to whitelist")}>Add to whitelist</button>}
+              <button className="btn ghost sm icon" aria-label={`More for ${p.name}`} aria-haspopup="menu" disabled={busy} onClick={menu}><MoreHorizontal size={14} aria-hidden /></button>
             </div></td>
-          </tr>)}
+          </tr>; })}
           {list.length === 0 && <tr><td colSpan={5}><p className="muted" style={{ margin: 0, padding: "12px 0" }}>No players yet. Add the people who should be able to join.</p></td></tr>}
           </tbody>
         </table></div>

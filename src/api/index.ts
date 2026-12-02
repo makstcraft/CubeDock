@@ -153,13 +153,11 @@ export const api6 = {
   rolesCheck: (id: string, player: string) => invoke<{ node: string; allowed: boolean | null }[]>("roles_check", { id, player }),
 };
 export interface NotifyEvents { joins: boolean; leaves: boolean; crashes: boolean }
-export interface NotifySettings { windows: boolean; windowsEvents: NotifyEvents; discord: boolean; discordEvents: NotifyEvents }
+export interface NotifySettings { windows: boolean; windowsEvents: NotifyEvents }
 export const api7 = {
-  get: (id: string) => invoke<{ settings: NotifySettings; webhookSaved: boolean }>("notify_get", { id }),
+  get: (id: string) => invoke<NotifySettings>("notify_get", { id }),
   set: (id: string, settings: NotifySettings) => invoke<void>("notify_set", { id, settings }),
-  save: (id: string, url: string) => invoke<void>("notify_webhook_save", { id, url }),
-  clear: (id: string) => invoke<void>("notify_webhook_clear", { id }),
-  test: (id: string, target: "windows" | "discord") => invoke<void>("notify_test", { id, target }),
+  test: (id: string) => invoke<void>("notify_test", { id }),
 };
 export interface StatsGame { playSecs: number | null; deaths: number | null; mobKills: number | null; playerKills: number | null; mined: number | null; distanceCm: number | null; updated: number | null }
 export interface StatsTracked { name: string; firstSeen: number; lastSeen: number; sessions: { join: number; leave: number | null }[]; playSecs: number }

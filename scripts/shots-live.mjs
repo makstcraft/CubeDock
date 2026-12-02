@@ -68,7 +68,7 @@ const bridge = () => {
       rows: [{ name: "jeb_", uuid: "1", online: true, tracked: { name: "jeb_", firstSeen: now - 86400, lastSeen: now, sessions: [{ join: now - 3600, leave: null }], playSecs: 3600 }, game: { playSecs: 98000, deaths: 3, mobKills: 120, playerKills: 0, mined: 4521, distanceCm: 9000000, updated: now - 300 } },
         { name: "Alex", uuid: "2", online: false, tracked: null, game: { playSecs: 7200, deaths: 1, mobKills: 12, playerKills: 1, mined: 310, distanceCm: 400000, updated: now - 9000 } },
         { name: "A_rather_long_player_name", uuid: "3", online: false, tracked: { name: "x", firstSeen: now - 86400 * 2, lastSeen: now - 7000, sessions: [], playSecs: 1200 }, game: null }] }),
-    notify_get: () => ({ settings: { windows: true, windowsEvents: { joins: true, leaves: false, crashes: true }, discord: false, discordEvents: { joins: false, leaves: false, crashes: true } }, webhookSaved: false }),
+    notify_get: () => ({ windows: true, windowsEvents: { joins: true, leaves: false, crashes: true } }),
     server_tick: (a) => (a.id === "s1" ? { supported: true, tps: 19.9, mspt: 12.4, history: [] } : a.id === "x0" ? { supported: true, tps: 14.2, mspt: 70.3, history: [] } : { supported: false, tps: null, mspt: null, history: [] }),
     // World map: 4 green regions, one online and one offline player (all fake).
     map_regions: (a) => ({ world: "world", dim: a.dim, hasTerrain: true, regions: [[-1, -1], [0, -1], [-1, 0], [0, 0]].map(([x, z]) => ({ x, z, size: 1, modified: now })), cacheBytes: 5e6, netherSliceY: 64 }),

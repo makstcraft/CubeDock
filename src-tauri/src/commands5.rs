@@ -154,8 +154,6 @@ use tauri::AppHandle;
 
 /// Last status seen per server, so a crash is reported once.
 static LAST: std::sync::Mutex<Vec<(String, Status)>> = std::sync::Mutex::new(Vec::new());
-/// Discord sends go one at a time, in order, with Discord's own wait on 429.
-static DISCORD: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 pub fn notify_status(app: &AppHandle, st: &Arc<AppState>, id: &str, status: Status) {
     let prev = {
@@ -183,73 +181,39 @@ fn dispatch(app: &AppHandle, st: &Arc<AppState>, id: &str, ev: Event) {
         use tauri_plugin_notification::NotificationExt;
         if let Err(e) = app.notification().builder().title(&title).body(&body).show() { log::warn!("Windows alert failed: {e}"); }
     }
-    if i.notify.discord && ev.wanted(&i.notify.discord_events) {
-        let (st, id) = (st.clone(), id.to_string());
-        tauri::async_runtime::spawn(async move { let _ = send_discord(&st, &id, &body).await; });
-    }
 }
-
-async fn send_discord(st: &AppState, id: &str, text: &str) -> Result<()> {
-    let url = notify::webhook_get(id).ok_or_else(|| AppError::NotFound("No Discord webhook saved for this server.".into()))?;
-    let _one = DISCORD.lock().await;
-    for _ in 0..3 {
-        let (code, wait) = st.http.post_status(&url, &notify::discord_body(text)).await?;
-        match code {
-            200..=299 => return Ok(()),
-            429 => tokio::time::sleep(Duration::from_secs_f64(wait.unwrap_or(2.0).clamp(0.5, 60.0))).await,
-            404 | 401 => {
-                // Discord says this webhook no longer exists: stop using it.
-                if let Ok((dir, mut i)) = st.instance(id) { i.notify.discord = false; let _ = crate::store::save_instance(&dir, &i); }
-                return Err(AppError::Invalid("Discord says this webhook doesn't exist any more, so Discord messages were turned off. Make a new webhook and save it.".into()));
-            }
-            c => return Err(AppError::Other(format!("Discord didn't accept the message (HTTP {c})."))),
-        }
-    }
-    Err(AppError::Other("Discord asked to slow down; try again in a minute.".into()))
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct NotifyView { settings: NotifySettings, webhook_saved: bool }
 
 #[tauri::command]
-pub fn notify_get(st: St, id: String) -> Result<NotifyView> {
+pub fn notify_get(st: St, id: String) -> Result<NotifySettings> {
     let (_, i) = st.instance(&id)?;
-    Ok(NotifyView { settings: i.notify, webhook_saved: notify::webhook_get(&id).is_some() })
+    Ok(i.notify)
 }
 
 #[tauri::command]
 pub fn notify_set(st: St, id: String, settings: NotifySettings) -> Result<()> {
     let (dir, mut i) = st.instance(&id)?;
-    if settings.discord && notify::webhook_get(&id).is_none() { return Err(AppError::Invalid("Save a Discord webhook first.".into())); }
     i.notify = settings;
     crate::store::save_instance(&dir, &i)
 }
 
+/// Send a test Windows alert.
 #[tauri::command]
-pub fn notify_webhook_save(st: St, id: String, url: String) -> Result<()> {
-    st.instance(&id)?;
-    if !notify::valid_webhook(&url) { return Err(AppError::Invalid("That isn't a Discord webhook link. In Discord: Server Settings → Integrations → Webhooks → Copy Webhook URL.".into())); }
-    notify::webhook_set(&id, url.trim()).map_err(AppError::Other)
-}
-
-#[tauri::command]
-pub fn notify_webhook_clear(st: St, id: String) -> Result<()> {
-    let (dir, mut i) = st.instance(&id)?;
-    notify::webhook_clear(&id);
-    i.notify.discord = false;
-    crate::store::save_instance(&dir, &i)
-}
-
-/// Send a test alert to Windows or Discord.
-#[tauri::command]
-pub async fn notify_test(app: AppHandle, st: St<'_>, id: String, target: String) -> Result<()> {
+pub async fn notify_test(app: AppHandle, st: St<'_>, id: String) -> Result<()> {
     let (_, i) = st.instance(&id)?;
     let text = format!("Test from CubeDock for {}. Notifications work.", notify::clean(&i.name));
-    match target.as_str() {
-        "windows" => { use tauri_plugin_notification::NotificationExt; app.notification().builder().title("CubeDock").body(&text).show().map_err(|e| AppError::Other(e.to_string())) }
-        "discord" => send_discord(&st, &id, &text).await,
-        _ => Err(AppError::Invalid("Unknown target.".into())),
+    use tauri_plugin_notification::NotificationExt;
+    app.notification().builder().title("CubeDock").body(&text).show().map_err(|e| AppError::Other(e.to_string()))
+}
+
+/// Discord webhooks were removed. Delete any webhook URL an older version saved, and rewrite
+/// instance files that still carry Discord settings. Runs once at startup.
+pub fn forget_discord(st: &Arc<AppState>) {
+    let ids: Vec<String> = st.data.lock().unwrap().servers.iter().map(|s| s.id.clone()).collect();
+    for id in ids {
+        notify::forget_webhook(&id);
+        let Ok((dir, i)) = st.instance(&id) else { continue };
+        let raw = std::fs::read_to_string(crate::store::instance_path(&dir)).unwrap_or_default();
+        if raw.contains("\"discord") { let _ = crate::store::save_instance(&dir, &i); }
     }
 }
 

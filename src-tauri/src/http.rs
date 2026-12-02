@@ -231,15 +231,6 @@ impl Http {
     }
 
     /// POST JSON and read JSON (Modrinth's hash lookups). Not cached.
-    /// POST JSON and return the status and, for 429, the seconds to wait (Retry-After).
-    /// The URL is never logged or put into errors (webhook URLs are secrets).
-    pub async fn post_status(&self, url: &str, body: &serde_json::Value) -> Result<(u16, Option<f64>)> {
-        let r = self.client.post(url).json(body).timeout(std::time::Duration::from_secs(15)).send().await
-            .map_err(|e| AppError::Network { service: Self::service(url), detail: if e.is_timeout() { "timed out".into() } else { "couldn't connect".into() } })?;
-        let wait = r.headers().get("retry-after").and_then(|v| v.to_str().ok()).and_then(|v| v.parse().ok());
-        Ok((r.status().as_u16(), wait))
-    }
-
     pub async fn post_json(&self, url: &str, body: &serde_json::Value) -> Result<serde_json::Value> {
         let net = |d: String| AppError::Network { service: Self::service(url), detail: d };
         let r = self.client.post(url).json(body).send().await.map_err(|e| net(e.to_string()))?;

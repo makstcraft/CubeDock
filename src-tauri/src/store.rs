@@ -129,7 +129,7 @@ pub struct Instance {
     /// Auto-sleep (off by default).
     #[serde(default)]
     pub sleep: crate::sleep::SleepSettings,
-    /// Windows alerts and Discord (Discord off by default; its URL is in Credential Manager).
+    /// Windows alerts. Old Discord fields are ignored (see notify.rs).
     #[serde(default)]
     pub notify: crate::notify::NotifySettings,
     /// The user has started this server at least once (the first start during setup doesn't count).
