@@ -65,14 +65,14 @@ export function LiveConnect({ s }: { s: Server }) {
       <div className="stack-16">
         <div><h2>How friends join</h2><Explain><p className="muted">Pick how your friends are connected to you. CubeDock never changes your firewall, router or DNS without asking first.</p></Explain></div>
         <div className="panel" role="radiogroup" aria-label="How friends join">
-          <table className="t"><tbody>
+          <table className="t methods-t"><tbody>
             {methods.map((x) => (
               <tr key={x.id} className={`method ${x.off ? "" : "clickable"} ${m === x.id ? "is-on" : ""}`} onClick={() => !x.off && setM(x.id)}>
                 <td style={{ width: 34 }}><x.icon size={16} className={m === x.id ? "" : "faint"} aria-hidden /></td>
                 <td><button className="btn ghost sm" role="radio" aria-checked={m === x.id} aria-disabled={x.off ? true : undefined} aria-describedby={x.off ? `why-${x.id}` : undefined} title={x.off}
                   style={{ padding: 0, height: "auto", fontWeight: 600, color: x.off ? "var(--text-3)" : "var(--text)" }} onClick={() => !x.off && setM(x.id)}>{x.label}</button>
                   {x.sub && <div className="small faint">{x.sub}</div>}{x.off && <span id={`why-${x.id}`} className="sr-only">{x.off}</span>}</td>
-                <td>{x.status}</td>
+                <td className="m-status">{x.status}</td>
               </tr>
             ))}
           </tbody></table>

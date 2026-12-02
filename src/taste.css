@@ -60,6 +60,26 @@ svg.lucide { stroke-width: 1.5; }
 .health .rest > div + div { border-left: 1px solid var(--hair); }
 .health .rest .v { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (max-width: 1350px) { .health { grid-template-columns: 1fr; } .health .hero { border-right: 0; border-bottom: 1px solid var(--hair); } }
+/* Narrow and portrait windows: metrics wrap instead of squeezing their labels. */
+@media (max-width: 700px) {
+  .health .rest { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)) !important; }
+  .health .rest > div + div { border-left: 0; }
+  .health .rest .v { white-space: normal; }
+}
+/* Connect method list: on narrow windows the status goes under the name instead of off-screen. */
+@media (max-width: 700px) {
+  table.t.methods-t, table.t.methods-t tbody { display: block; width: 100%; }
+  table.t.methods-t tr { display: grid; grid-template-columns: 34px minmax(0, 1fr); }
+  table.t.methods-t td { border: 0; }
+  table.t.methods-t td.m-status { grid-column: 2; padding-top: 0; }
+  table.t.methods-t tr + tr { border-top: 1px solid var(--line); }
+}
+/* Console header: session picker and filters drop to their own line on narrow windows. */
+.console-panel > .panel-h { flex-wrap: wrap; gap: 8px; }
+.console-panel > .panel-h > .row.wrap { min-width: 0; max-width: 100%; }
+/* Players table: on narrow windows hide the Role and whitelist columns so the actions stay in view
+   (both are also in each row's More menu and the status line). */
+@media (max-width: 700px) { .players-t .opt { display: none; } }
 
 /* Signature: the server's block icon sits on a rack plate with a pixel status notch */
 .plate { position: relative; padding: 6px; background: var(--sunk); border-radius: 6px; line-height: 0; flex: none; }

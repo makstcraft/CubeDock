@@ -71,8 +71,8 @@ export function LivePlayers({ s }: { s: Server }) {
         </form>
         {fieldErr ? <p id="add-player-err" className="small tone-bad" role="alert">▲ {fieldErr}</p> : <Explain><p id="add-player-hint" className="hint">Java names: 3–16 letters, numbers or _. Bedrock names start with a dot{data.running ? "; add Bedrock players while the server is stopped" : ""}.</p></Explain>}
         <Tip id="players">Operators (op) can use admin commands like /gamemode. Only make people you trust operators. With the whitelist on, only listed players can join.</Tip>
-        <div className="panel"><table className="t">
-          <thead><tr><th>Player</th><th>Status</th><th>Role</th><th>On whitelist</th><th style={{ textAlign: "right" }}>Actions</th></tr></thead>
+        <div className="panel"><table className="t players-t">
+          <thead><tr><th>Player</th><th>Status</th><th className="opt">Role</th><th className="opt">On whitelist</th><th style={{ textAlign: "right" }}>Actions</th></tr></thead>
           <tbody>{list.map((p) => { const menu = (e: React.MouseEvent) => { const banIt = () => confirm({ title: `Ban ${p.name}?`, danger: true, action: "Ban player", body: <p>{p.name} will be disconnected and can’t rejoin until you unban them.</p>, onConfirm: () => { act(p.name, "ban", "{n} banned"); } }); const items: MenuItem[] = [
               { label: "Copy name", icon: <Copy size={14} />, onSelect: () => copyText(p.name, toast) },
               { sep: true },
@@ -85,8 +85,8 @@ export function LivePlayers({ s }: { s: Server }) {
             ]; openMenu(e, items); }; return <tr key={p.name} className={p.name === justAdded ? "just-added" : undefined} onContextMenu={menu}>
             <td><b>{p.name}</b> <span className="tag">{p.platform}</span></td>
             <td>{p.banned ? <Tone tone="bad" glyph="⛔">Banned</Tone> : p.online ? <Tone tone="ok">Online</Tone> : <Tone tone="idle">Offline</Tone>}</td>
-            <td>{p.op ? <span className="row" style={{ gap: 4 }}><Crown size={13} className="tone-warn" /><Term tip="Operators can use admin commands like /gamemode and /ban.">Operator</Term></span> : <span className="muted">Player</span>}</td>
-            <td>{p.whitelisted ? "Yes" : <span className="muted">No</span>}</td>
+            <td className="opt">{p.op ? <span className="row" style={{ gap: 4 }}><Crown size={13} className="tone-warn" /><Term tip="Operators can use admin commands like /gamemode and /ban.">Operator</Term></span> : <span className="muted">Player</span>}</td>
+            <td className="opt">{p.whitelisted ? "Yes" : <span className="muted">No</span>}</td>
             <td><div className="row" style={{ justifyContent: "flex-end", flexWrap: "nowrap" }}>
               {p.online && <button className="btn sm" disabled={busy} onClick={() => act(p.name, "kick", "{n} kicked. They can rejoin.")}><UserMinus size={12} />Kick</button>}
               {!p.whitelisted && !p.banned && <button className="btn sm" disabled={busy} onClick={() => act(p.name, "whitelistAdd", "{n} added to whitelist")}>Add to whitelist</button>}
@@ -244,7 +244,7 @@ function OtherConfig({ s, path }: { s: Server; path: string }) {
   const sc: Scalar[] = data.scalars;
   return (
     <div className="stack-16">
-      <Note tone="info" title="We don’t know this file’s layout">{sc.length ? "We generated controls for values whose type is clear. Everything else stays in the raw editor." : "No values with a clear type were found, so this file is edited as text."} Comments and unknown keys are never removed.</Note>
+      <Explain><p className="small muted">{sc.length ? "Controls are shown for values whose type is clear. Everything else stays in the raw editor." : "No values with a clear type were found, so this file is edited as text."} Comments and unknown keys are never removed.</p></Explain>
       <div role="status" aria-live="polite">{saving ? <span className="small muted">{progress}</span> : res && <Note tone={res.tone}>{res.text}</Note>}</div>
       {sc.length > 0 && <section className="panel"><div className="panel-h"><h3>Generated controls</h3><div className="row"><span className="small faint">{changed.length} change{changed.length === 1 ? "" : "s"}</span><button className="btn primary sm" disabled={!changed.length || saving} onClick={saveGenerated}>Save changes</button></div></div>
         <div className="panel-b stack-12" style={{ maxHeight: 420, overflow: "auto" }}>

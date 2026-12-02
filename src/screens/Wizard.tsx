@@ -185,7 +185,7 @@ export function Wizard() {
 
         {step === 1 && <div className="stack-16">
           {DEMO ? <Note tone="info">Template contents below are <b>sample data</b>. The real app checks current plugin and mod versions before offering them.</Note>
-            : <Note tone="info">A template sets the game settings under <b>Applied now</b> and installs its plugins or mods from Modrinth. On the review step we check each one against your exact software and Minecraft version, and tell you before anything is created if one has no compatible version.</Note>}
+            : <Explain><p className="small muted">A template sets the game settings under <b>Applied now</b> and installs its plugins or mods from Modrinth. The review step checks each one against your exact version before anything is created.</p></Explain>}
           <div className="grid2">
             {templates.filter((x) => DEMO || swLive(x.software)).map((x) => (
               <button key={x.id} className="choice" aria-pressed={tpl === x.id} onClick={() => pickTemplate(x.id)}>
@@ -421,7 +421,7 @@ export function ImportServer() {
               <dt>EULA</dt><dd><Tone tone="warn">Not accepted in this folder — you’ll be asked</Tone></dd>
               <dt>Port</dt><dd className="mono">25565 is taken by Weekend Survival → will use 25569</dd>
             </dl>
-            <Note tone="info">Archives are checked for unsafe paths before extracting.</Note>
+            <Explain><p className="small muted">Archives are checked for unsafe paths before extracting.</p></Explain>
             <div className="row"><button className="btn primary" onClick={() => { toast("Server imported as a copy. Your original folder is unchanged (mockup)"); go({ name: "home" }); }}>Import as a copy</button><button className="btn" onClick={() => go({ name: "home" })}>Cancel</button></div>
           </div></div>)}
     </div></div>

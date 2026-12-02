@@ -122,8 +122,8 @@ export function Console({ s }: { s: Server }) {
       <div className="panel-h">
         <div className="row"><h2>Console</h2><span className="small faint num">{shown.length} lines</span></div>
         <div className="row wrap">
-          {!DEMO && <label className="row small" style={{ gap: 6 }}><span className="muted">Session</span>
-            <select className="input" style={{ width: "auto", height: 28 }} value={viewing} onChange={(e) => setViewing(e.target.value)} aria-label="Console session">
+          {!DEMO && <label className="row small" style={{ gap: 6, minWidth: 0, maxWidth: "100%", flexWrap: "nowrap" }}><span className="muted">Session</span>
+            <select className="input" style={{ width: "auto", minWidth: 0, maxWidth: "100%", height: 28 }} value={viewing} onChange={(e) => setViewing(e.target.value)} aria-label="Console session">
               <option value="live">{running || s.status === "starting" || s.status === "stopping" ? "This session (live)" : "Current"}</option>
               {sessions.length > 0 && <optgroup label="Previous sessions">{sessions.map((x) => <option key={x.id} value={x.id}>{sessionLabel(x)}</option>)}</optgroup>}
             </select></label>}
