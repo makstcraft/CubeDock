@@ -1,13 +1,13 @@
 // How friends join (Phase 4, slice A): This PC, same network, and over the internet with the
-// public IPv4. Tunnel and custom domain stay disabled and say why until they are built.
+// public IPv4. Tunnel and custom domain are not listed until they are built.
 // Nothing here changes the firewall, router or DNS.
 import { useEffect, useState } from "react";
-import { Eye, EyeOff, Globe, Laptop, Link2, Loader2, RefreshCw, Router, Wifi } from "lucide-react";
+import { Eye, EyeOff, Laptop, Loader2, RefreshCw, Router, Wifi } from "lucide-react";
 import { apiConnect, errText, type ConnectInfo, type PublicIp } from "../api";
 import { Address, CopyBtn, Explain, Help, Line, Note, Tone, maskIps } from "../components/ui";
 import type { Server } from "../data/types";
 
-type Method = "pc" | "lan" | "direct" | "tunnel" | "domain";
+type Method = "pc" | "lan" | "direct";
 type Pick = "lan" | "direct";
 
 export function inviteText(o: { name: string; addr: string; version: string; software: string; required: string[]; unknown: string[]; loader: boolean }) {
@@ -50,14 +50,10 @@ export function LiveConnect({ s }: { s: Server }) {
   const pubAddr = pub ? `${pub.ip}:${info.port}` : null;
   const lanOk = !!lanAddr && !info.bindProblem;
   const stopped = <Tone tone="idle">Server stopped</Tone>;
-  const soon = <span className="tag">Later</span>;
-
   const methods: { id: Method; label: string; sub: string; icon: typeof Laptop; status: JSX.Element; off?: string }[] = [
     { id: "pc", label: "This PC", sub: "You, playing on this computer", icon: Laptop, status: running ? <Tone tone="ok">Working</Tone> : stopped },
     { id: "lan", label: "Same Wi-Fi", sub: "People on your home network", icon: Wifi, status: !lanOk ? <Tone tone="bad">Problem found</Tone> : running ? <Tone tone="info">Ready, not tested</Tone> : stopped },
     { id: "direct", label: "Over the internet (public IP)", sub: "Advanced · needs port forwarding on your router", icon: Router, status: <Tone tone="warn">Needs router setup</Tone> },
-    { id: "tunnel", label: "Tunnel (playit.gg)", sub: "", icon: Link2, status: soon, off: "Not built yet: CubeDock doesn't set up the playit.gg agent." },
-    { id: "domain", label: "Custom domain", sub: "", icon: Globe, status: soon, off: "Not built yet: domain records and DNS checks." },
   ];
 
   const isPublic = pick === "direct" && !!pubAddr && forwarded;
@@ -101,10 +97,10 @@ export function LiveConnect({ s }: { s: Server }) {
           </div>}
           {pubErr && <Line tone="bad">Couldn't find your public address: {pubErr}</Line>}
           {pub && pubAddr && <>
-            <Line tone="warn">Shows your home IP, which can change. Share only with people you trust.</Line>
+            <Line tone="warn">This is your home IP. Send it only to people you trust. It can change; check here if friends can't join.</Line>
             <Address value={pubAddr} masked />
             <p className="small muted row" role="status" style={{ gap: 4 }}>Found by {pub.service} at {new Date(pub.checkedAt).toLocaleTimeString()}<button className="btn ghost sm" disabled={pubBusy} onClick={() => findPublic(true)}><RefreshCw size={12} />Check again</button></p>
-            <Line tone="warn" help={<Help label="How to forward the port">
+            <Line tone="warn" help={<Help label="How to forward the port" text="How?">
               <p style={{ margin: 0 }}>In your router's settings, find Port forwarding and add: protocol <b className="mono">TCP</b>, port <b className="mono">{info.port}</b>, to this PC{info.lan.ip ? <> at <b className="mono">{info.lan.ip}</b></> : null}. CubeDock can't open router ports or test from outside yet; ask a friend to try joining.</p>
             </Help>}>Friends can't join until your router forwards TCP {info.port} to this PC.</Line>
           </>}
@@ -120,19 +116,17 @@ export function LiveConnect({ s }: { s: Server }) {
               <option value="direct" disabled={!pub}>Over the internet{pub ? "" : " (find your public address first)"}</option>
             </select></label>
           {pick === "direct" && pub && <label className="row small"><input type="checkbox" checked={forwarded} onChange={(e) => setForwarded(e.target.checked)} />I've forwarded port {info.port} on my router</label>}
-          {pick === "direct" && pub && !forwarded && <p className="small muted">Uses the Same Wi-Fi address until you tick this.</p>}
+          {pick === "direct" && pub && !forwarded && <Explain><p className="small muted">Uses the Same Wi-Fi address until you tick this.</p></Explain>}
           {invite ? <>
             <pre className="code" style={{ maxHeight: 260, whiteSpace: "pre-wrap" }} aria-label="Invite text">{isPublic && !revealInvite && pub ? invite.split(pub.ip).join(maskIps(pub.ip)) : invite}</pre>
             <div className="row wrap"><CopyBtn text={invite} label="Copy invite" small={false} />
               {isPublic && <button className="btn ghost sm" aria-pressed={revealInvite} onClick={() => setRevealInvite(!revealInvite)}>{revealInvite ? <EyeOff size={13} /> : <Eye size={13} />}{revealInvite ? "Hide address" : "Reveal address"}</button>}</div>
-          </> : <p className="muted">No address to share yet: {info.bindProblem ?? info.lan.note}</p>}
-          <p className="small faint">Java Edition only for now.</p>
-        </div>
+          </> : <p className="muted">No address to share yet: {info.bindProblem ?? info.lan.note}</p>}        </div>
       </aside>
     </div>
   );
 }
 
 function Section({ title, explain, children }: { title: string; explain: string; children: React.ReactNode }) {
-  return <section className="panel"><div className="panel-h"><h3>{title}</h3></div><div className="panel-b stack-12"><Explain><p className="muted">{explain}</p></Explain>{children}</div></section>;
+  return <section className="stack-12" aria-label={title}><h3>{title}</h3><Explain><p className="muted">{explain}</p></Explain>{children}</section>;
 }

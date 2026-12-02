@@ -79,6 +79,9 @@ const bridge = () => {
       enderChest: [], equipment: [{ slot: "head", id: "minecraft:iron_helmet", count: 1, hasExtraData: false }, { slot: "chest", id: "minecraft:iron_chestplate", count: 1, hasExtraData: true }] } }),
     map_item_icons: () => ({ source: null, icons: {} }),
     map_pins: () => [], seed_info: () => null,
+    // Connect: documentation-range addresses only (never a real IP).
+    connect_info: () => ({ port: 25565, software: "Fabric", version: "26.3", lan: { ip: "192.168.1.20", note: null }, boundIp: null, bindProblem: null, onlineMode: true, modsRequired: [], modsUnknown: [], modLoader: true }),
+    connect_public_ip: () => ({ ip: "203.0.113.7", service: "ipify.org", checkedAt: Date.now() }),
     "plugin:event|listen":() => Math.floor(Math.random() * 1e6), "plugin:event|unlisten": () => null,
   };
   window.__calls = [];
@@ -122,6 +125,14 @@ for (const theme of ["dark", "light"]) {
       for (const noob of [false, true]) {
         await run(`map-${who}${noob ? "-noob" : ""}`, w, h, theme, noob ? () => { window.__noob = true; } : null, async (p) => { await openTab(p, "Map"); await p.waitForTimeout(800); await p.click(`.map-player:has-text("${who}")`); await p.waitForTimeout(500); });
       }
+    }
+  }
+  for (const [w, h] of [[1440, 900], [1100, 760], [760, 1000], [390, 844]]) {
+    for (const noob of [false, true]) {
+      await run(`connect-internet${noob ? "-noob" : ""}`, w, h, theme, noob ? () => { window.__noob = true; } : null, async (p) => {
+        await openTab(p, "Connect"); await p.getByRole("radio", { name: /internet/i }).click(); await p.getByRole("button", { name: /public address/i }).click(); await p.waitForTimeout(300);
+        await p.locator("details.help.text summary, summary[aria-label='How to forward the port']").first().click().catch(() => {});
+      });
     }
   }
   await run("config", 1440, 900, theme, null,async (p) => { await openTab(p, "Settings"); });

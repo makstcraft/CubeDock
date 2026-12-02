@@ -45,8 +45,8 @@ export function Line({ tone, children, help }: { tone: "ok" | "warn" | "bad" | "
 }
 
 /** A small "?" that opens a short explanation in place (native disclosure: keyboard and screen readers work). */
-export function Help({ label, children }: { label: string; children: ReactNode }) {
-  return <details className="help"><summary aria-label={label} title={label}>?</summary><div className="help-b small">{children}</div></details>;
+export function Help({ label, text, children }: { label: string; text?: string; children: ReactNode }) {
+  return <details className={text ? "help text" : "help"}><summary aria-label={label} title={label}>{text ?? "?"}</summary><div className="help-b small">{children}</div></details>;
 }
 
 /** Hide every IPv4 address in a text (the port stays visible). */
