@@ -2,7 +2,7 @@
 // Real data only: TPS/tick from each running server, memory/CPU/disk from the app's process
 // readings. Missing values say "Not available". Totals are plain sums, never averages.
 import { useEffect, useState } from "react";
-import { ExternalLink, Play, RotateCcw, Square } from "lucide-react";
+import { Play, RotateCcw, Square } from "lucide-react";
 import { useApp } from "../state";
 import { api, api2, errText, fmtBytes, type Metrics, type TickInfo } from "../api";
 import { usePc } from "../App";
@@ -110,34 +110,30 @@ export function AllServers({ servers }: { servers: Server[] }) {
 
   return (
     <div className="stack-12 allsrv">
-      {many && <div className="panel"><div className="panel-h"><h2 className="allsrv-h">All servers at a glance</h2>
-        <div className="row wrap"><button className="btn" disabled={!!busy} onClick={startAll}><Play size={14} aria-hidden />{busy === "Start all" ? "Starting…" : "Start all…"}</button>
-          <button className="btn" disabled={!!busy} onClick={stopAll}><Square size={14} aria-hidden />{busy === "Stop all" ? "Stopping…" : "Stop all…"}</button></div></div>
+      {many && <div className="spread wrap allsrv-top">
         <dl className="allsrv-totals">
-          <div><dt>Running</dt><dd className="num">{running.length} of {servers.length}</dd></div>
           <div><dt>Players online</dt><dd className="num">{players}</dd></div>
-          <div><dt>Memory used by servers</dt><dd className="num">{running.length === 0 ? "0 GB" : ramKnown.length ? `${ramUsed.toFixed(1)} GB${ramKnown.length < running.length ? ` (${ramKnown.length} of ${running.length} reporting)` : ""}` : NA}</dd></div>
-          <div><dt>PC memory</dt><dd className="num">{P.totalGb ? `${P.totalGb} GB total` : NA}</dd></div>
-          <div><dt>Disk used by servers</dt><dd className="num">{diskKnown.length ? `${fmtBytes(disk)}${diskKnown.length < servers.length ? ` (${diskKnown.length} of ${servers.length})` : ""}` : NA}</dd></div>
-          <div><dt>Warnings</dt><dd className="num">{allWarnings.length ? `▲ ${allWarnings.length}` : "None"}</dd></div>
+          <div><dt>Server memory</dt><dd className="num">{running.length === 0 ? "0 GB" : ramKnown.length ? `${ramUsed.toFixed(1)} GB${ramKnown.length < running.length ? ` (${ramKnown.length} of ${running.length} reporting)` : ""}` : NA}{P.totalGb ? ` of ${P.totalGb} GB` : ""}</dd></div>
+          <div><dt>Disk</dt><dd className="num">{diskKnown.length ? `${fmtBytes(disk)}${diskKnown.length < servers.length ? ` (${diskKnown.length} of ${servers.length})` : ""}` : NA}</dd></div>
         </dl>
-        {allWarnings.length > 0 && <ul className="allsrv-warn" aria-label="Warnings">{allWarnings.map((w, i) => <li key={i}><button className="linkbtn tone-bad" onClick={() => go({ name: "server", id: w.s.id, tab: w.tab })}>▲ {w.s.name}: {w.text}</button></li>)}</ul>}
-        <div role="status" aria-live="polite">{results && <div className="panel-b"><Note tone={results.items.every((r) => r.ok) ? "ok" : "bad"} title={`${results.title}: result per server`}>
-          <ul style={{ margin: 0, paddingLeft: 18 }}>{results.items.map((r) => { const st = servers.find((x) => x.id === r.id)?.status; const bad = !r.ok || st === "crashed"; return <li key={r.id}>{bad ? "▲" : "✓"} {r.name}: {resultText(r, results.title === "Start all", st)}</li>; })}</ul></Note></div>}</div>
+        <div className="row wrap"><button className="btn sm" disabled={!!busy} onClick={startAll}><Play size={12} aria-hidden />{busy === "Start all" ? "Starting…" : "Start all…"}</button>
+          <button className="btn sm" disabled={!!busy} onClick={stopAll}><Square size={12} aria-hidden />{busy === "Stop all" ? "Stopping…" : "Stop all…"}</button></div>
       </div>}
+      {many && allWarnings.length > 0 && <ul className="allsrv-warn" aria-label="Warnings">{allWarnings.map((w, i) => <li key={i}><button className="linkbtn tone-bad" onClick={() => go({ name: "server", id: w.s.id, tab: w.tab })}>▲ {w.s.name}: {w.text}</button></li>)}</ul>}
+      <div role="status" aria-live="polite">{results && <Note tone={results.items.every((r) => r.ok) ? "ok" : "bad"} title={`${results.title}: result per server`}>
+        <ul style={{ margin: 0, paddingLeft: 18 }}>{results.items.map((r) => { const st = servers.find((x) => x.id === r.id)?.status; const bad = !r.ok || st === "crashed"; return <li key={r.id}>{bad ? "▲" : "✓"} {r.name}: {resultText(r, results.title === "Start all", st)}</li>; })}</ul></Note>}</div>
       <div className="panel allsrv-tablewrap">
         <table className="t allsrv-t">
           <caption className="sr-only">Servers with live readings. Not available means the server or Windows didn’t report that value.</caption>
           <thead><tr><th scope="col">Server</th><th scope="col">Status</th><th scope="col" className="num">Players</th><th scope="col">Address (this PC)</th>
-            <th scope="col" className="num" title="Ticks per second, from the server. 20 is smooth.">TPS</th><th scope="col" className="num" title="Time per tick, from the server. Under 50 ms is smooth.">Tick time</th><th scope="col" className="num" title="Whole Java process, from Windows. Normally a little above the limit.">Memory</th><th scope="col" className="num" title="Share of the whole PC, from Windows.">CPU</th><th scope="col" className="num">Disk</th><th scope="col">Warnings</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+            <th scope="col" className="num" title="Ticks per second and time per tick, from the server. 20 TPS and under 50 ms is smooth.">TPS · tick</th><th scope="col" className="num" title="Whole Java process, from Windows. Normally a little above the limit.">Memory</th><th scope="col" className="num" title="Share of the whole PC, from Windows.">CPU</th><th scope="col" className="num">Disk</th><th scope="col">Warnings</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{servers.map((s) => { const l = live[s.id]; const on = s.status === "running"; const w = warningsFor(s, l); return (
             <tr key={s.id}>
               <td data-h="Server"><div className="row"><ServerIcon id={s.iconId} custom={s.iconData ?? undefined} size={28} /><div style={{ minWidth: 0 }}><button className="linkbtn" style={{ fontWeight: 500 }} onClick={() => go({ name: "server", id: s.id, tab: "overview" })}>{s.name}</button><div className="small muted">{s.software} <span className="mono">{s.version}</span></div></div></div></td>
               <td data-h="Status"><Status s={s.status} /></td>
               <td data-h="Players" className="num">{on ? `${s.playersOnline} / ${s.playersMax}` : `— / ${s.playersMax}`}</td>
               <td data-h="Address"><span className="row" style={{ gap: 6, flexWrap: "nowrap" }}><span className="mono">localhost:{s.javaPort}</span><CopyBtn text={`localhost:${s.javaPort}`} label="" /></span></td>
-              <td data-h="TPS" className="num">{on ? val(l?.t?.tps != null ? l.t.tps.toFixed(1) : null) : "—"}</td>
-              <td data-h="Tick time" className="num">{on ? val(l?.t?.mspt != null ? `${l.t.mspt.toFixed(1)} ms` : null) : "—"}</td>
+              <td data-h="TPS · tick" className="num">{on ? val(l?.t?.tps != null ? `${l.t.tps.toFixed(1)}${l.t.mspt != null ? ` · ${l.t.mspt.toFixed(1)} ms` : ""}` : null) : "—"}</td>
               <td data-h="Memory" className="num">{on ? val(l?.m?.ramMb != null ? `${(l.m.ramMb / 1024).toFixed(1)} GB (limit ${s.ramGb} GB)` : null) : `Limit ${s.ramGb} GB`}</td>
               <td data-h="CPU" className="num">{on ? val(l?.m?.cpuPct != null ? `${Math.round(l.m.cpuPct)}%` : null) : "—"}</td>
               <td data-h="Disk" className="num">{val(l?.m ? fmtBytes(l.m.diskBytes) : null)}</td>
@@ -146,9 +142,7 @@ export function AllServers({ servers }: { servers: Server[] }) {
                 {on || s.status === "starting" ? <button className="btn sm" onClick={() => one(s, "stop")}><Square size={12} aria-hidden />Stop</button>
                   : s.status === "stopped" || s.status === "crashed" ? <button className="btn sm" onClick={() => one(s, "start")}><Play size={12} aria-hidden />Start</button>
                   : <button className="btn sm" disabled>{s.status === "stopping" ? "Stopping…" : s.status === "restarting" ? "Restarting…" : s.status === "installing" ? "Installing…" : "Busy…"}</button>}
-                <button className="btn sm icon" aria-label={`Restart ${s.name}`} disabled={!on} onClick={() => one(s, "restart")}><RotateCcw size={12} aria-hidden /></button>
-                <button className="btn sm icon" aria-label={`Open ${s.name}`} onClick={() => go({ name: "server", id: s.id, tab: "overview" })}><ExternalLink size={12} aria-hidden /></button>
-              </div></td>
+                <button className="btn sm icon" aria-label={`Restart ${s.name}`} disabled={!on} onClick={() => one(s, "restart")}><RotateCcw size={12} aria-hidden /></button>              </div></td>
             </tr>); })}</tbody>
         </table>
       </div>

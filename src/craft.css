@@ -137,11 +137,11 @@ p, .note > div, .hint, .choice .small, li { max-inline-size: 72ch; text-wrap: pr
 
 /* All servers at a glance (Phase 3D). Wide: one table. Under 1100px: each server becomes a
    labelled block, so there is never sideways scrolling. */
-.allsrv-h { font-size: 17px; margin: 0; }
-.allsrv-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 16px; margin: 0; padding: 12px 16px; }
+.allsrv-totals { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0; }
+.allsrv-totals > div { display: flex; gap: 6px; align-items: baseline; }
 .allsrv-totals dt { font-size: 12px; color: var(--text-2); }
-.allsrv-totals dd { margin: 2px 0 0; font-size: 16px; font-weight: 600; }
-.allsrv-warn { list-style: none; margin: 0; padding: 0 16px 12px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.allsrv-totals dd { margin: 0; font-weight: 600; }
+.allsrv-warn { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .allsrv-t td { vertical-align: middle; }
 .allsrv-t td[data-h="Warnings"] .linkbtn { display: block; }
 .allsrv { container-type: inline-size; }
