@@ -88,6 +88,17 @@ export function playerMarks(online: LiveIn[], offline: OffIn[], now: number): Pl
 export const marksIn = (marks: PlayerMark[], dim: keyof typeof DIM_ID) => marks.filter((m) => m.x !== null && m.z !== null && m.dim === DIM_ID[dim]);
 
 /** "2 min ago", "3 h ago", "5 days ago" from milliseconds. */
+/** "2 hours ago" style, for the player panel. */
+export function agoLong(ms: number) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  const p = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"} ago`;
+  if (s < 60) return "just now";
+  if (s < 3600) return p(Math.round(s / 60), "minute");
+  if (s < 86400) return p(Math.round(s / 3600), "hour");
+  if (s < 86400 * 60) return p(Math.round(s / 86400), "day");
+  return p(Math.round(s / (86400 * 30)), "month");
+}
+
 export function ago(ms: number) {
   const s = Math.max(0, Math.round(ms / 1000));
   if (s < 60) return `${s} s ago`;

@@ -46,7 +46,7 @@ const bridge = () => {
   });
   const answers = {
     list_servers: () => [server("s1", "Weekend Survival", window.__status ?? "running"), server("s2", "Creative Build", "stopped", { javaPort: 25566, software: "Fabric" }), ...Array.from({ length: (window.__many ?? 0) }, (_, i) => server("x" + i, "Test server " + (i + 3), i % 3 ? "stopped" : "running", { javaPort: 25567 + i, crash: null, ...(i === 1 ? { status: "crashed", crash: "Exception in server tick loop" } : {}) }))],
-    get_settings: () => ({ theme: window.__theme ?? "dark", motion: "system", gameReserve: true, serversDir: null, checkServerUpdates: false, noobMode: false, dismissedTips: [], closeAction: "ask" }),
+    get_settings: () => ({ theme: window.__theme ?? "dark", motion: "system", gameReserve: true, serversDir: null, checkServerUpdates: false, noobMode: !!window.__noob, dismissedTips: [], closeAction: "ask" }),
     set_settings: (a) => a.settings,
     get_draft: () => null, set_draft: () => null, find_leftovers: () => [], system_memory: () => ({ totalMb: 32768, availableMb: 18000 }),
     memory_budget: () => ({ totalMb: 32768, availableMb: 18000, serversMb: 4096 }),
@@ -70,7 +70,16 @@ const bridge = () => {
         { name: "A_rather_long_player_name", uuid: "3", online: false, tracked: { name: "x", firstSeen: now - 86400 * 2, lastSeen: now - 7000, sessions: [], playSecs: 1200 }, game: null }] }),
     notify_get: () => ({ settings: { windows: true, windowsEvents: { joins: true, leaves: false, crashes: true }, discord: false, discordEvents: { joins: false, leaves: false, crashes: true } }, webhookSaved: false }),
     server_tick: (a) => (a.id === "s1" ? { supported: true, tps: 19.9, mspt: 12.4, history: [] } : a.id === "x0" ? { supported: true, tps: 14.2, mspt: 70.3, history: [] } : { supported: false, tps: null, mspt: null, history: [] }),
-    "plugin:event|listen": () => Math.floor(Math.random() * 1e6), "plugin:event|unlisten": () => null,
+    // World map: 4 green regions, one online and one offline player (all fake).
+    map_regions: (a) => ({ world: "world", dim: a.dim, hasTerrain: true, regions: [[-1, -1], [0, -1], [-1, 0], [0, 0]].map(([x, z]) => ({ x, z, size: 1, modified: now })), cacheBytes: 5e6, netherSliceY: 64 }),
+    map_tile: (a) => ({ x: a.x, z: a.z, pngBase64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk2Mv4HwAE1gIzdo4XXwAAAABJRU5ErkJggg==", fromCache: true, meta: { version: 1, renderedAt: now, stats: { chunks: 1024, missing: 0, unreadable: 0, tooOld: 0, unsupported: 0, unknownBlocks: [] } } }),
+    map_players: () => ({ running: true, online: [{ name: "jeb_", pos: [40, 70, -30], dim: "minecraft:overworld", atMs: Date.now() }, { name: "Notch", pos: [-60, 64, 20], dim: "minecraft:overworld", atMs: Date.now() }], notPollable: [], offline: [{ uuid: "2", name: "Alex", pos: [120, 64, 90], dim: "minecraft:overworld", lastSeen: now - 7300, lastSeenSource: "app" }], unreadableFiles: 0 }),
+    map_player_detail: () => ({ uuid: "1", savedAt: now - 7200, save: { pos: [40, 70, -30], dimension: "minecraft:overworld", health: 17, food: 14, xpLevel: 12, gameMode: 0,
+      inventory: [["0", "minecraft:diamond_pickaxe", 1, true], ["1", "minecraft:cooked_beef", 23, false], ["2", "minecraft:torch", 64, false], ["9", "minecraft:oak_log", 40, false], ["10", "minecraft:cobblestone", 64, false], ["20", "minecraft:iron_ingot", 9, false]].map(([slot, id, count, hasExtraData]) => ({ slot, id, count, hasExtraData })),
+      enderChest: [], equipment: [{ slot: "head", id: "minecraft:iron_helmet", count: 1, hasExtraData: false }, { slot: "chest", id: "minecraft:iron_chestplate", count: 1, hasExtraData: true }] } }),
+    map_item_icons: () => ({ source: null, icons: {} }),
+    map_pins: () => [], seed_info: () => null,
+    "plugin:event|listen":() => Math.floor(Math.random() * 1e6), "plugin:event|unlisten": () => null,
   };
   window.__calls = [];
   window.__TAURI_INTERNALS__ = {
@@ -108,7 +117,14 @@ for (const theme of ["dark", "light"]) {
       await run(`pregen-${k}`, w, h, theme, (kk) => { window.__pregen = kk; }, async (p) => { await p.evaluate((kk) => { window.__pregen = kk; }, k); await toPregen(p); });
     }
   }
-  await run("config", 1440, 900, theme, null, async (p) => { await openTab(p, "Settings"); });
+  for (const [w, h] of [[1440, 900], [1100, 760], [900, 1200]]) {
+    for (const who of ["jeb_", "Alex"]) {
+      for (const noob of [false, true]) {
+        await run(`map-${who}${noob ? "-noob" : ""}`, w, h, theme, noob ? () => { window.__noob = true; } : null, async (p) => { await openTab(p, "Map"); await p.waitForTimeout(800); await p.click(`.map-player:has-text("${who}")`); await p.waitForTimeout(500); });
+      }
+    }
+  }
+  await run("config", 1440, 900, theme, null,async (p) => { await openTab(p, "Settings"); });
   await run("worlds-seed", 1440, 900, theme, null, async (p) => { await openTab(p, "Worlds"); await p.waitForTimeout(2500); await p.locator("#seed-h").scrollIntoViewIfNeeded(); });
   await run("lost-edits", 1440, 900, theme, () => { localStorage.setItem("si.pendingProps.v1.s1", JSON.stringify({ at: Date.now(), values: { "max-players": "30" } })); }, async (p) => { await p.click(".slot:has-text('Weekend Survival')"); await p.waitForTimeout(800); });
   await run("tabs-narrow", 760, 1000, theme, null, async (p) => { await openTab(p, "Backups"); });

@@ -2,13 +2,13 @@
 // Pan with drag or arrow keys, zoom with the wheel, buttons or + and -. Right-click (or Shift+F10 /
 // the Menu key) for pins, coordinates and details. Pins stay on this PC.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Copy, Crosshair, Info, MapPin, Minus, Navigation, Pencil, Plus, Trash2, User, X } from "lucide-react";
+import { Copy, Crosshair, MapPin, Minus, Navigation, Pencil, Plus, Trash2, User } from "lucide-react";
 import { MapPlayerPanel } from "../components/MapPlayerPanel";
 import { SeedMarks, SeedTiles, SeedTools, useSeedLayer } from "../components/SeedLayer";
 import { apiMap, apiSeed, errText, fmtBytes, type MapDim, type MapPlayers, type MapRegions, type TileStats } from "../api";
 import { ago, cleanPinName, loadPins, marksIn, parseCoords, playerMarks, REGION, savePins, scaleOf, toScreen, toWorld, visibleRegions, zoomAt, ZOOMS, type Pin, type PlayerMark, type View } from "../mapView";
 import { useApp } from "../state";
-import { Explain, Line, Modal, Note, Seg } from "../components/ui";
+import { Explain, Line, Note, Seg } from "../components/ui";
 import { openMenu, type MenuItem } from "../components/ContextMenu";
 import type { Server } from "../data/types";
 
@@ -221,7 +221,6 @@ export function MapLive({ s }: { s: Server }) {
       items.push({ sep: true });
       pins.slice(0, 8).forEach((p) => items.push({ label: `Go to “${p.name}”`, icon: <MapPin size={14} />, hint: `${p.x}, ${p.z}`, onSelect: () => goTo(p.x, p.z, p.name) }));
     }
-    items.push({ sep: true }, { label: "About this map…", icon: <Info size={14} />, onSelect: () => setAbout(true) });
     openMenu(e, items);
   };
 
@@ -306,12 +305,19 @@ export function MapLive({ s }: { s: Server }) {
           <label className="row" style={{ gap: 6, alignItems: "center" }}><span className="small">Go to X, Z</span>
             <input ref={goRef} className="input mono" style={{ width: 150 }} value={goText} placeholder="100, -250" aria-invalid={!!goErr} aria-describedby={goErr ? "map-go-err" : undefined} onChange={(e) => { setGoText(e.target.value); if (goErr) setGoErr(""); }} /></label>
           <button className="btn sm" type="submit"><Crosshair size={13} />Go</button>
-          <button className="btn sm ghost" type="button" onClick={() => goTo(0, 0, "0, 0")}>Centre on 0, 0</button>
         </form>
       </div>
       {goErr && <p id="map-go-err" className="small tone-bad">▲ {goErr}</p>}
+      {pinEdit && <form className="row wrap map-go" aria-label={pinEdit.pin ? "Rename pin" : "Add a pin"} onSubmit={(e) => { e.preventDefault(); savePinEdit(); }}
+        onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setPinEdit(null); } }}>
+        <label className="row" style={{ gap: 6, alignItems: "center" }}><span className="small">{pinEdit.pin ? "Pin name" : `New pin at ${pinEdit.x}, ${pinEdit.z}`}</span>
+          <input className="input" autoFocus maxLength={40} style={{ width: 200 }} value={pinEdit.name} placeholder={pinEdit.pin?.name ?? `Pin ${pins.length + 1}`} onChange={(e) => setPinEdit({ ...pinEdit, name: e.target.value })} /></label>
+        <button className="btn primary sm" type="submit">{pinEdit.pin ? "Save name" : "Add pin"}</button>
+        <button className="btn sm" type="button" onClick={() => setPinEdit(null)}>Cancel</button>
+      </form>}
       {mode === "seed" && <SeedTools L={seedL} dim={dim} nearKind={nearKind} setNearKind={setNearKind} onFind={findNearest} scale={scale} onAbout={() => setAbout(true)} />}
 
+      <div className={`map-split${selected ? " has-panel" : ""}`}>
       <div ref={boxRef} className="map-view" tabIndex={0} role="application"
         aria-label={`Map of ${DIM_LABEL[dim]}. Centre X ${Math.floor(view.cx)}, Z ${Math.floor(view.cz)}. Arrow keys move, Shift moves further, plus and minus zoom, Home goes to 0, 0, Shift+F10 opens the menu.`}
         aria-describedby="map-summary"
@@ -344,50 +350,35 @@ export function MapLive({ s }: { s: Server }) {
             onPointerDown={(e) => e.stopPropagation()} onClick={() => setSel(m.key)}>
             <span className="map-player-dot" aria-hidden>{m.online ? "●" : "○"}</span><span className="map-player-l">{m.name}</span>
           </button>; })}
+        <span className="map-cross" aria-hidden />
+      </div>
         {selected && <MapPlayerPanel s={s} m={selected} now={now} others={(people?.online ?? []).map((p) => p.name).filter((n) => n !== selected.name)}
           onClose={() => { setSel(null); boxRef.current?.focus(); }} onCentre={() => showPlayer(selected)} dimLabel={(d) => { const k = dimOfId(d); return k ? DIM_LABEL[k] : d ?? "Not known"; }} />}
-        <span className="map-cross" aria-hidden />
       </div>
       <div className="spread small" style={{ flexWrap: "wrap", gap: 8 }}>
         <span className="mono">{hover ? `X ${hover.x}, Z ${hover.z}` : `Centre X ${Math.floor(view.cx)}, Z ${Math.floor(view.cz)}`}{hover && biomeHere ? <span className="muted"> · {biomeHere.replace(/_/g, " ")} (predicted)</span> : null}</span>
-        <span className="muted row" style={{ gap: 8 }}>
+        <span className="muted row wrap" style={{ gap: "4px 12px" }}>
+          {drawing ? <span role="status">Drawing… {done.length} of {wanted.length || info.regions.length}</span> : <span>{info.regions.length} area{info.regions.length === 1 ? "" : "s"} · {done.length} drawn</span>}
           {people && <span>{people.online.length} online · {people.offline.length} offline</span>}
-          {drawing ? <span role="status">Drawing… {done.length} of {wanted.length || info.regions.length}</span> : <span>Right-click for players, pins and coordinates</span>}
-          {(gaps > 0 || errors.length > 0) && <span className="tone-warn">◆ Some parts not drawn</span>}
-          <button className="linkbtn" aria-expanded={about} onClick={() => setAbout(!about)}>About this map</button>
+          {mode === "seed" && seedL.info && <span>Prediction · Minecraft {seedL.info.version} · cubiomes (MIT)</span>}
+          {(gaps > 0 || errors.length > 0 || peopleErr || (people && people.notPollable.length > 0) || (mode === "seed" && (seedL.why || seedL.info?.cautions.length))) &&
+            <button className="linkbtn tone-warn" aria-expanded={about} aria-controls="map-issues" onClick={() => setAbout(!about)}>◆ {about ? "Hide details" : "Some parts may be missing"}</button>}
+          <button className="linkbtn" onClick={clearCache} disabled={!info.cacheBytes}>Clear saved pictures ({fmtBytes(info.cacheBytes)})</button>
         </span>
       </div>
+      <Explain><p className="small muted" style={{ margin: 0 }}>Right-click the map for players, pins and coordinates. It shows the world as last saved.</p></Explain>
       <div id="map-summary" className="sr-only">{summary}</div>
       <p className="sr-only" role="status">{announce}</p>
 
-      {pinEdit && <Modal title={pinEdit.pin ? "Rename pin" : "Add a pin"} onClose={() => setPinEdit(null)}
-        footer={<><button className="btn" onClick={() => setPinEdit(null)}>Cancel</button><button className="btn primary" onClick={savePinEdit}>{pinEdit.pin ? "Save name" : "Add pin"}</button></>}>
-        <form className="stack-12" onSubmit={(e) => { e.preventDefault(); savePinEdit(); }}>
-          <label className="field"><span>Name</span><input className="input" data-autofocus maxLength={40} value={pinEdit.name} placeholder={pinEdit.pin?.name ?? `Pin ${pins.length + 1}`} onChange={(e) => setPinEdit({ ...pinEdit, name: e.target.value })} /></label>
-          <p className="small muted">X {pinEdit.x}, Z {pinEdit.z} · {DIM_LABEL[dim]}</p>
-        </form>
-      </Modal>}
 
-      {about && <section className="panel" aria-label="About this map" onKeyDown={(e) => { if (e.key === "Escape") setAbout(false); }}>
-        <div className="panel-h"><h3>About this map</h3><button className="btn ghost sm icon" aria-label="Close about this map" onClick={() => setAbout(false)} autoFocus><X size={13} /></button></div>
-        <div className="panel-b stack small" style={{ gap: 6 }}>
-          <dl className="map-card-dl">
-            <dt>Areas</dt><dd>{info.regions.length} saved · {done.length} drawn</dd>
-            {gaps > 0 && <><dt>Not drawn</dt><dd title={[sum.unreadable && `${sum.unreadable} being saved or unreadable`, sum.tooOld && `${sum.tooOld} from before 1.18`, sum.unsupported && `${sum.unsupported} unsupported compression`].filter(Boolean).join(" · ")}>◆ {gaps} chunk{gaps === 1 ? "" : "s"}</dd></>}
-            {unknown.size > 0 && <><dt>No colour</dt><dd>■ {unknown.size} block type{unknown.size === 1 ? "" : "s"} (grey)</dd></>}
-            {people && <><dt>Players</dt><dd>{people.online.length} online · {people.offline.length} saved</dd></>}
-            {mode === "seed" && seedL.info && <><dt>Prediction</dt><dd>Minecraft {seedL.info.version} · cubiomes (MIT)</dd>
-              {seedL.info.seed && <><dt>Seed</dt><dd className="mono">{seedL.info.seed}</dd></>}</>}
-          </dl>
+      {about && <div id="map-issues" className="stack small" style={{ gap: 4 }}>
+          {gaps > 0 && <Line tone="warn">{gaps} chunk{gaps === 1 ? "" : "s"} not drawn{[sum.unreadable && ` · ${sum.unreadable} being saved or unreadable`, sum.tooOld && ` · ${sum.tooOld} from before 1.18`, sum.unsupported && ` · ${sum.unsupported} unsupported compression`].filter(Boolean).join("")}</Line>}
           {errors.length > 0 && <Line tone="bad">{errors.length} area{errors.length === 1 ? "" : "s"} couldn’t be drawn: {errors[0].error}</Line>}
           {peopleErr && <Line tone="bad">Couldn’t read players: {peopleErr}</Line>}
           {people && people.notPollable.length > 0 && <Line tone="warn">Position unknown: {people.notPollable.join(", ")}</Line>}
           {mode === "seed" && seedL.why && <Line tone="warn">{seedL.why}</Line>}
           {mode === "seed" && seedL.info?.cautions.map((c) => <Line key={c} tone="warn">{c}</Line>)}
-          <Explain><p className="muted" style={{ margin: 0 }}>Shows the world as last saved, so very recent changes may be missing. Colours are CubeDock’s own.</p></Explain>
-          <div><button className="btn sm" onClick={clearCache} disabled={!info.cacheBytes}>Clear saved pictures ({fmtBytes(info.cacheBytes)})</button></div>
-        </div>
-      </section>}
+      </div>}
     </div>
   );
 }
