@@ -56,7 +56,11 @@ pub fn estimate_bytes(chunks: u64) -> (u64, u64) { (chunks * 3_000, chunks * 10_
 
 #[derive(Serialize, Clone, Debug, PartialEq, Default)]
 #[serde(rename_all = "camelCase")]
-pub struct Progress { pub world: String, pub chunks: u64, pub percent: f64, pub eta_secs: Option<u64>, pub rate: Option<f64> }
+pub struct Progress {
+    pub world: String, pub chunks: u64, pub percent: f64, pub eta_secs: Option<u64>, pub rate: Option<f64>,
+    /// Chunk Chunky last reported ("Current: x, z", chunk coordinates). Its own report, not a guess.
+    pub current: Option<[i64; 2]>,
+}
 
 #[derive(Debug, PartialEq)]
 pub enum Event { Update(Progress), Done(Progress), Started(String), Paused(String), Continued(String), Cancelled(String), Stopped(String), AlreadyStarted, Confirm(String), NoTasks, WorldSet(String) }
@@ -73,15 +77,19 @@ pub fn parse(line: &str) -> Option<Event> {
         let (pct, rest) = rest.split_once("%), ETA: ")?;
         let (eta, rest) = rest.split_once(", Rate: ")?;
         let rate = rest.split_once(" cps").map(|x| x.0);
+        let current = rest.split_once("Current: ").and_then(|(_, c)| {
+            let (x, z) = c.split_once(',')?;
+            Some([x.trim().parse().ok()?, z.trim().trim_end_matches('.').parse().ok()?])
+        });
         let e: Vec<u64> = eta.split(':').filter_map(|x| x.trim().parse().ok()).collect();
         let eta_secs = (e.len() == 3).then(|| e[0] * 3600 + e[1] * 60 + e[2]);
-        return Some(Event::Update(Progress { world: world.into(), chunks: num(chunks)? as u64, percent: num(pct)?, eta_secs, rate: rate.and_then(num) }));
+        return Some(Event::Update(Progress { world: world.into(), chunks: num(chunks)? as u64, percent: num(pct)?, eta_secs, rate: rate.and_then(num), current }));
     }
     if let Some(rest) = l.strip_prefix("Task finished for ") {
         let (world, rest) = rest.split_once(". Processed: ")?;
         let (chunks, rest) = rest.split_once(" chunks (")?;
         let pct = rest.split_once('%').map(|x| x.0).and_then(num).unwrap_or(100.0);
-        return Some(Event::Done(Progress { world: world.into(), chunks: num(chunks)? as u64, percent: pct, eta_secs: Some(0), rate: None }));
+        return Some(Event::Done(Progress { world: world.into(), chunks: num(chunks)? as u64, percent: pct, eta_secs: Some(0), rate: None, current: None }));
     }
     let tail = |p: &str| l.strip_prefix(p).map(|r| r.trim_end_matches(['.', '!']).to_string());
     if let Some(w) = tail("World changed to ") { return Some(Event::WorldSet(w)); }
@@ -168,7 +176,7 @@ mod tests {
         let u = parse("[12:00:01] [Server thread/INFO]: [Chunky] Task running for world. Processed: 1,234 chunks (12.34%), ETA: 0:01:23, Rate: 45.6 cps, Current: 3, -4");
         assert_eq!(u, None, "only the message part is parsed");
         let u = parse("[Chunky] Task running for world_nether. Processed: 1234 chunks (12.34%), ETA: 0:01:23, Rate: 45.6 cps, Current: 3, -4").unwrap();
-        assert_eq!(u, Event::Update(Progress { world: "world_nether".into(), chunks: 1234, percent: 12.34, eta_secs: Some(83), rate: Some(45.6) }));
+        assert_eq!(u, Event::Update(Progress { world: "world_nether".into(), chunks: 1234, percent: 12.34, eta_secs: Some(83), rate: Some(45.6), current: Some([3, -4]) }));
         assert!(matches!(parse("Task finished for minecraft:overworld. Processed: 900 chunks (100.00%), Total time: 0:00:20"), Some(Event::Done(p)) if p.chunks == 900));
         assert_eq!(parse("Task paused for world."), Some(Event::Paused("world".into())));
         assert_eq!(parse("Cancelled tasks cannot be continued. If you are sure you want to cancel, type '/chunky confirm'."), Some(Event::Confirm("chunky confirm".into())));

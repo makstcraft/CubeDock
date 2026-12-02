@@ -119,7 +119,7 @@ export interface StorageReport { servers: { id: string; name: string; world: num
 export interface SleepView { settings: { enabled: boolean; minutes: number }; supported: boolean; state: { enabled: boolean; supported: boolean; idleSince: number | null; stopsAt: number | null; paused: string | null } | null }
 export interface PregenView { supported: boolean; reason: string | null; installed: boolean; running: boolean; players: number; level: string; free: number | null; awake: boolean;
   job: { world: string; dim: string; shape: string; cx: number; cz: number; radius: number } | null;
-  live: { status: string; message: string | null; progress: { world: string; chunks: number; percent: number; etaSecs: number | null; rate: number | null } | null };
+  live: { status: string; message: string | null; progress: { world: string; chunks: number; percent: number; etaSecs: number | null; rate: number | null; current?: [number, number] | null } | null };
   history: { world: string; samples: { t: number; pct: number; chunks: number; rate: number | null }[]; marks: { t: number; kind: string }[] }; now: number }
 export interface UpdateTarget { version: string; label: string | null; kind: "build" | "minecraft" }
 export interface UpdatePlan { software: string; currentVersion: string; currentLabel: string | null; supported: boolean; reason: string | null; sameVersion: UpdateTarget | null; newer: string[]; hasWorld: boolean; eula: boolean; running: boolean;

@@ -74,26 +74,21 @@ p, .note > div, .hint, .choice .small, li { max-inline-size: 72ch; text-wrap: pr
 /* Pre-generation panel (Phase 3D redesign): one focal number, facts as a labelled list,
    graph text in real pixels (>=12px), status = glyph + word, never colour alone. */
 .pregen .panel-h .status { font-size: 14px; }
-.pg-job { padding: 16px; background: var(--card, var(--raised)); border-radius: 6px; }
+.pg-job { min-width: 0; }
 .pg-head { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; }
 .pg-big { font-size: 26px; font-weight: 600; line-height: 1.1; }
 .pg-bar { height: 10px; }
 .pg-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px 16px; margin: 0; }
 .pg-facts dt { font-size: 12px; color: var(--text-2); }
 .pg-facts dd { margin: 2px 0 0; font-size: 14px; font-weight: 500; }
-.pg-plot { width: 100%; min-width: 0; }
-.pg-plot svg { display: block; }
-.pg-t { font-size: 12px; fill: var(--text-2); font-family: inherit; }
-svg .pg-glyph { fill: var(--text); }
-.pg-glyph { font-size: 12px; color: var(--text); }
-.pg-legend { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--text-2); }
-.pg-legend li { display: inline-flex; align-items: center; gap: 6px; }
-.pg-key { display: inline-block; width: 18px; height: 10px; }
-.pg-key.line { height: 2px; background: var(--accent); }
-.pg-key.nodata { background: repeating-linear-gradient(45deg, var(--line-strong) 0 2px, transparent 2px 5px); border: 1px solid var(--line); }
-.pg-cap { font-size: 14px; }
-.pg-table summary { cursor: pointer; font-size: 13px; color: var(--text-2); padding: 4px 0; }
-.pg-table summary:hover { color: var(--text); }
+.pg-grid { margin: 0; display: grid; gap: 8px; justify-items: start; }
+.pg-grid canvas { display: block; width: min(100%, 360px); aspect-ratio: 1; outline: 1px solid var(--line); }
+.pg-gkey { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.pg-gkey span { display: inline-flex; align-items: center; gap: 6px; }
+.pg-gkey .sw { display: inline-block; width: 10px; height: 10px; }
+.pg-gkey .sw.done { background: var(--accent); }
+.pg-gkey .sw.partly { background: color-mix(in srgb, var(--accent) 35%, var(--raised)); }
+.pg-gkey .sw.todo { background: var(--raised); outline: 1px solid var(--line); }
 .pg-form { border: 0; padding: 0; margin: 0; min-width: 0; }
 .pg-legend-h { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 4px; }
 /* Links look like links. */

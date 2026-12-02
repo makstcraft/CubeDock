@@ -117,7 +117,7 @@ pub fn create(server_dir: &Path, bdir: &Path, reason: &str, note: Option<String>
             // Files can vanish while a server runs (temp files); skip those.
             let Ok(mut f) = std::fs::File::open(abs) else { continue };
             z.start_file(rel.as_str(), opt).map_err(|e| AppError::Other(e.to_string()))?;
-            std::io::copy(&mut f, &mut z)?;
+            std::io::copy(&mut f, &mut z).map_err(|e| AppError::Other(format!("Couldn't read {rel}: {e}")))?;
             done += size;
             progress(done, total);
         }

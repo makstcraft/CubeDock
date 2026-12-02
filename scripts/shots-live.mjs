@@ -36,7 +36,7 @@ const bridge = () => {
   const pregen = (kind) => ({
     supported: true, reason: null, installed: kind !== "notinstalled", running: kind !== "stopped", players: 0, level: "world", free: 120e9, awake: kind === "running",
     job: kind === "idle" || kind === "notinstalled" || kind === "stopped" ? null : { world: "minecraft:overworld", dim: "overworld", shape: "square", cx: 0, cz: 0, radius: 800 },
-    live: kind === "running" ? { status: "running", message: null, progress: { world: "minecraft:overworld", chunks: 6732, percent: 66.0, etaSecs: 312, rate: 41.3 } }
+    live: kind === "running" ? { status: "running", message: null, progress: { world: "minecraft:overworld", chunks: 6732, percent: 66.0, etaSecs: 312, rate: 41.3, current: [-40, 20] } }
       : kind === "paused" ? { status: "paused", message: null, progress: null }
       : kind === "failed" ? { status: "failed", message: "Chunky said: No tasks to continue.", progress: null }
       : kind === "done" ? { status: "done", message: null, progress: { world: "minecraft:overworld", chunks: 10201, percent: 100, etaSecs: 0, rate: null } }

@@ -467,7 +467,9 @@ pub async fn pregen_start(app: AppHandle, st: St<'_>, id: String, dim: String, s
             mark(&st, &id, &dir, "cancelled");
             return Ok(None);
         }
-        for c in [format!("chunky world {world}"), format!("chunky shape {shape}"), format!("chunky center {} {}", job.cx, job.cz), format!("chunky radius {}", job.radius), "chunky start".into()] {
+        // Pattern set explicitly: "region" is Chunky's own default and recommended (fastest) order,
+        // and the app's progress picture mirrors exactly that order.
+        for c in [format!("chunky world {world}"), "chunky pattern region".into(), format!("chunky shape {shape}"), format!("chunky center {} {}", job.cx, job.cz), format!("chunky radius {}", job.radius), "chunky start".into()] {
             st.procs.send(&id, &c).await?;
             tokio::time::sleep(std::time::Duration::from_millis(300)).await;
         }

@@ -7,7 +7,7 @@ import { Pause, Play, Square, Zap } from "lucide-react";
 import { api, api3, api4, errText, fmtBytes, runJob, type PregenView } from "../api";
 import { useApp } from "../state";
 import { Explain, Line, Note, Seg } from "./ui";
-import { PregenGraph } from "./PregenGraph";
+import { PregenGrid } from "./PregenGrid";
 import type { Server } from "../data/types";
 
 const CHUNKY = "fALzjamp";
@@ -62,8 +62,6 @@ export function PregenPanel({ s }: { s: Server }) {
   const p = live.progress ?? (lastS && v.job && v.history.world === v.job.world ? { world: v.job.world, chunks: lastS.chunks, percent: lastS.pct, etaSecs: null, rate: null } : null);
   const active = ["running", "starting", "continuing", "paused", "saved", "stopped", "cancelling"].includes(live.status) && !!v.job;
   const ended = ["done", "cancelled", "failed"].includes(live.status) && !!v.job;
-  const graph = v.job && hs.length > 0 && v.history.world === v.job.world && (active || ended)
-    ? <PregenGraph samples={hs} marks={v.history.marks} now={v.now} live={live.status === "running"} /> : null;
   const st: StatusKey = ended ? (live.status as StatusKey)
     : active ? (["running", "paused", "starting", "continuing", "cancelling"].includes(live.status) ? live.status as StatusKey : "waiting")
     : v.running ? "ready" : "off";
@@ -90,6 +88,15 @@ export function PregenPanel({ s }: { s: Server }) {
     else go();
   };
   const ago = lastS ? Math.max(0, v.now - lastS.t) : null;
+  // Everything the picture and the hidden numbers mean, as one sentence for screen readers.
+  const summary = !v.job || !p ? "" : [
+    `${worldName(v.job)}, ${v.job.shape} of radius ${v.job.radius.toLocaleString()} blocks around ${v.job.cx}, ${v.job.cz}.`,
+    `${p.percent.toFixed(1)} percent, ${p.chunks.toLocaleString()} chunks processed.`,
+    p.rate != null ? `${p.rate.toFixed(1)} chunks per second.` : "",
+    live.status === "done" ? "Finished." : p.etaSecs != null ? `About ${fmtEta(p.etaSecs)} left.` : "",
+    live.progress && !ended ? "Last report just now." : ago != null ? `Last report ${fmtEta(ago)} ago.` : "",
+    "The picture fills a region only after Chunky has certainly finished it.",
+  ].filter(Boolean).join(" ");
 
   return (
     <section className="panel pregen" aria-labelledby="pregen-h">{head(st)}
@@ -101,8 +108,8 @@ export function PregenPanel({ s }: { s: Server }) {
           {!v.running && !ended && <Line tone="info">Start the server to pre-generate. An interrupted run continues by itself.</Line>}
           {(active || ended) && v.job && <div className="pg-job stack-12">
             <div className="pg-head">
-              <div><div className="pg-big num" aria-hidden>{p ? `${p.percent.toFixed(1)}%` : "—"}</div>
-                <div className="muted">{worldName(v.job)} · {v.job.shape}, radius {v.job.radius.toLocaleString()} blocks · centre {v.job.cx}, {v.job.cz}</div></div>
+              <div>{p && <div className="pg-big num" aria-hidden>{`${p.percent.toFixed(1)}%`}</div>}
+                {p && !ended && <div className="muted num" aria-hidden>{p.etaSecs != null ? `About ${fmtEta(p.etaSecs)} left` : "Time left not reported"}</div>}</div>
               {active && <div className="row wrap">
                 {live.status === "paused" ? <button className="btn primary" disabled={!v.running} onClick={() => ctl("continue")}><Play size={14} aria-hidden />Resume</button>
                   : <button className="btn" disabled={!v.running || live.status !== "running"} onClick={() => ctl("pause")}><Pause size={14} aria-hidden />Pause</button>}
@@ -110,19 +117,15 @@ export function PregenPanel({ s }: { s: Server }) {
               </div>}
             </div>
             {p ? <>
-              <div className="progress pg-bar" role="progressbar" aria-label="Pre-generation progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p.percent)} aria-valuetext={`${p.percent.toFixed(1)} percent, ${p.chunks.toLocaleString()} chunks`}><span style={{ ["--p" as string]: p.percent / 100 }} /></div>
-              <dl className="pg-facts">
-                <div><dt>Chunks done</dt><dd className="num">{p.chunks.toLocaleString()}</dd></div>
-                <div><dt>Speed</dt><dd className="num">{p.rate != null ? `${p.rate.toFixed(1)} chunks/s` : "Not reported"}</dd></div>
-                <div><dt>Time left</dt><dd className="num">{live.status === "done" ? "None, finished" : p.etaSecs != null ? `about ${fmtEta(p.etaSecs)}` : "Not reported"}</dd></div>
-                <div><dt>Last report</dt><dd className="num">{live.progress && !ended ? "Just now" : ago != null ? `${fmtEta(ago)} ago` : "None yet"}</dd></div>
-              </dl>
+              <div className="sr-only" role="progressbar" aria-label="Pre-generation progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p.percent)} aria-valuetext={`${p.percent.toFixed(1)} percent`} />
+              <PregenGrid key={`${v.job.world}|${v.job.cx}|${v.job.cz}|${v.job.radius}`} cx={v.job.cx} cz={v.job.cz} radius={v.job.radius} shape={v.job.shape}
+                processed={p.chunks} finished={live.status === "done"} current={live.progress?.current ?? null} live={live.status === "running"} summary={summary} />
+              <p className="sr-only">{summary}</p>
             </> : <p className="muted">Waiting for Chunky’s first progress report…</p>}
             {ended && (live.status === "done" ? <Note tone="ok">Finished{p ? `: ${p.chunks.toLocaleString()} chunks in the ${worldName(v.job)}` : ""}.</Note>
               : <Note tone={live.status === "failed" ? "bad" : "info"} title={live.status === "failed" ? "Pre-generation stopped" : "Cancelled"}>{live.message ?? (live.status === "failed" ? "Chunky stopped without saying why." : "You cancelled this task.")}</Note>)}
-            {v.awake && <p className="small muted">Keeping this PC awake while it runs.</p>}
-            {graph}
-            {ended && <div className="row wrap"><button className="btn" onClick={() => api4.pregenClear(s.id).then(load).catch((e) => toast(errText(e), "bad"))}>Clear this job</button><span className="small muted">Removes the app’s record and graph only. The world is not changed.</span></div>}
+            {v.awake && <Explain><p className="small muted">Keeping this PC awake while it runs.</p></Explain>}
+            {ended && <div className="row wrap"><button className="btn" onClick={() => api4.pregenClear(s.id).then(load).catch((e) => toast(errText(e), "bad"))}>Clear this job</button><Explain><span className="small muted">Removes the app’s record only. The world is not changed.</span></Explain></div>}
           </div>}
           {live.message && live.status === "conflict" && <Note tone="warn"><div className="stack"><span>{live.message}</span><div className="row"><button className="btn sm" onClick={() => ctl("continue")}>Continue it</button><button className="btn sm danger" onClick={() => ctl("cancel")}>Cancel it</button></div></div></Note>}
           {!active && <fieldset className="pg-form stack-12"><legend className="pg-legend-h">{ended ? "Start another area" : "Choose an area"}</legend>
