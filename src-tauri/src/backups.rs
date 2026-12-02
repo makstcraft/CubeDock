@@ -92,15 +92,33 @@ pub fn list(bdir: &Path) -> Vec<Backup> {
 
 fn save_list(bdir: &Path, v: &[Backup]) -> Result<()> { atomic_write_json(&index_path(bdir), &v) }
 
+/// Export file LuckPerms writes for us (inside plugins/LuckPerms) before a backup of a running server.
+pub const LP_EXPORT: &str = "cubedock-backup";
+
+/// LuckPerms' H2 database files. While the server runs, H2 locks them so they can't be read;
+/// a backup of a running server skips them and keeps an `lp export` file instead.
+pub fn lp_h2_files(server_dir: &Path) -> Vec<String> {
+    let Ok(rd) = std::fs::read_dir(server_dir.join("plugins").join("LuckPerms")) else { return vec![] };
+    rd.filter_map(|e| e.ok()).filter(|e| e.file_type().map(|t| t.is_file()).unwrap_or(false))
+        .map(|e| e.file_name().to_string_lossy().to_string())
+        .filter(|n| { let l = n.to_ascii_lowercase(); l.starts_with("luckperms-h2") && l.ends_with(".db") })
+        .map(|n| format!("plugins/LuckPerms/{n}")).collect()
+}
+
 /// Zip `server_dir` into a new backup. `progress(bytes_done, bytes_total)`.
-pub fn create(server_dir: &Path, bdir: &Path, reason: &str, note: Option<String>, mut progress: impl FnMut(u64, u64), cancel: impl Fn() -> bool) -> Result<Backup> {
+pub fn create(server_dir: &Path, bdir: &Path, reason: &str, note: Option<String>, progress: impl FnMut(u64, u64), cancel: impl Fn() -> bool) -> Result<Backup> {
+    create_skipping(server_dir, bdir, reason, note, &[], progress, cancel)
+}
+
+/// Like `create`, leaving out the given relative paths (files locked by the running server).
+pub fn create_skipping(server_dir: &Path, bdir: &Path, reason: &str, note: Option<String>, skip: &[String], mut progress: impl FnMut(u64, u64), cancel: impl Fn() -> bool) -> Result<Backup> {
     if !REASONS.contains(&reason) { return Err(AppError::Invalid("Unknown backup reason.".into())); }
     std::fs::create_dir_all(bdir)?;
     let files: Vec<(PathBuf, String, u64)> = walkdir::WalkDir::new(server_dir).follow_links(false).into_iter().filter_map(|e| e.ok())
         .filter(|e| e.file_type().is_file())
         .filter_map(|e| {
             let rel = e.path().strip_prefix(server_dir).ok()?.to_string_lossy().replace('\\', "/");
-            if excluded(&rel) { return None; }
+            if excluded(&rel) || skip.iter().any(|s| s.eq_ignore_ascii_case(&rel)) { return None; }
             Some((e.path().to_path_buf(), rel, e.metadata().map(|m| m.len()).unwrap_or(0)))
         }).collect();
     let total: u64 = files.iter().map(|f| f.2).sum();
@@ -176,6 +194,14 @@ pub fn restore(server_dir: &Path, bdir: &Path, id: &str, mut progress: impl FnMu
     let staging = server_dir.with_file_name(format!(".{}.restore", server_dir.file_name().unwrap().to_string_lossy()));
     let _ = std::fs::remove_dir_all(&staging);
     crate::fsx::safe_unzip(&bdir.join(&b.file), &staging, &mut progress, || false)?;
+    // A backup of a running server holds LuckPerms' export, not its locked database. Keep the
+    // current database so roles aren't wiped; `lp import cubedock-backup` brings back the backup's.
+    if staging.join("plugins").is_dir() {
+        for rel in lp_h2_files(server_dir) {
+            let dst = staging.join(&rel);
+            if !dst.exists() { std::fs::create_dir_all(dst.parent().unwrap())?; std::fs::copy(server_dir.join(&rel), &dst)?; }
+        }
+    }
     let tops: Vec<std::ffi::OsString> = std::fs::read_dir(&staging)?.flatten().map(|e| e.file_name()).collect();
     for e in std::fs::read_dir(server_dir)?.flatten() {
         let n = e.file_name();
@@ -222,6 +248,26 @@ mod tests {
         std::fs::write(s.join("server.jar"), b"jar").unwrap();
         std::fs::write(s.join("libraries/x/big.jar"), vec![1u8; 1000]).unwrap();
         s
+    }
+
+    #[test]
+    fn skips_locked_luckperms_db_and_keeps_it_on_restore() {
+        let d = tempfile::tempdir().unwrap();
+        let s = server(d.path());
+        let lp = s.join("plugins/LuckPerms");
+        std::fs::create_dir_all(&lp).unwrap();
+        std::fs::write(lp.join("luckperms-h2-v2.mv.db"), b"db").unwrap();
+        std::fs::write(lp.join("cubedock-backup.json.gz"), b"exp").unwrap();
+        let skip = lp_h2_files(&s);
+        assert_eq!(skip, vec!["plugins/LuckPerms/luckperms-h2-v2.mv.db".to_string()]);
+        let bd = dir_for(&s);
+        let b = create_skipping(&s, &bd, "Manual", None, &skip, |_, _| {}, || false).unwrap();
+        let names: Vec<String> = zip::ZipArchive::new(std::fs::File::open(bd.join(&b.file)).unwrap()).unwrap().file_names().map(String::from).collect();
+        assert!(names.contains(&"plugins/LuckPerms/cubedock-backup.json.gz".to_string()));
+        assert!(!names.iter().any(|n| n.ends_with(".mv.db")));
+        std::fs::write(lp.join("luckperms-h2-v2.mv.db"), b"db2").unwrap();
+        restore(&s, &bd, &b.id, |_, _| {}).unwrap();
+        assert_eq!(std::fs::read(lp.join("luckperms-h2-v2.mv.db")).unwrap(), b"db2");
     }
 
     #[test]

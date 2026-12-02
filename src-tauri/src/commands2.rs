@@ -48,9 +48,20 @@ pub async fn consistent_backup(st: &Arc<AppState>, id: &str, reason: &str, note:
             return Err(AppError::Other("The server didn't confirm saving the world within 2 minutes, so no backup was made.".into()));
         }
     }
+    // LuckPerms' H2 database stays locked while the server runs (Windows refuses to read it), and
+    // saving doesn't unlock it. Ask LuckPerms for a full export instead and back that file up;
+    // restore it with `lp import cubedock-backup`. Stopped servers copy the database itself.
+    let skip = if live { backups::lp_h2_files(&dir) } else { vec![] };
+    if !skip.is_empty() {
+        emit(0, 0, "Exporting roles");
+        if let Err(e) = lp_export(st, id, &dir).await {
+            let _ = st.procs.send_quiet(id, "save-on").await;
+            return Err(e);
+        }
+    }
     let (d2, b2, r2) = (dir.clone(), bdir.clone(), reason.to_string());
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
-    let task = tokio::task::spawn_blocking(move || backups::create(&d2, &b2, &r2, note, |a, b| { let _ = tx.send((a, b)); }, || false));
+    let task = tokio::task::spawn_blocking(move || backups::create_skipping(&d2, &b2, &r2, note, &skip, |a, b| { let _ = tx.send((a, b)); }, || false));
     while let Some((a, b)) = rx.recv().await { emit(a, b, "Copying files"); }
     let res = task.await.map_err(|e| AppError::Other(e.to_string()))?;
     if live { let _ = st.procs.send_quiet(id, "save-on").await; }
@@ -58,6 +69,24 @@ pub async fn consistent_backup(st: &Arc<AppState>, id: &str, reason: &str, note:
         if let Ok((_, i)) = st.instance(id) { if let Err(e) = backups::prune(&bdir, &i.backup) { log::warn!("backup cleanup failed: {e}"); } }
     }
     res
+}
+
+/// Run `lp export` and wait until the file is written (its size stops changing), up to 2 minutes.
+async fn lp_export(st: &Arc<AppState>, id: &str, dir: &std::path::Path) -> Result<()> {
+    let out = dir.join("plugins").join("LuckPerms").join(format!("{}.json.gz", backups::LP_EXPORT));
+    // LuckPerms refuses to overwrite; the old file is our own previous export.
+    if out.exists() { std::fs::remove_file(&out)?; }
+    st.procs.send_quiet(id, &format!("lp export {}", backups::LP_EXPORT)).await?;
+    let (mut last, mut same) = (None, 0);
+    for _ in 0..240 {
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        let len = std::fs::metadata(&out).map(|m| m.len()).ok().filter(|l| *l > 0);
+        same = if len.is_some() && len == last { same + 1 } else { 0 };
+        // Unchanged for 2 seconds and readable: done.
+        if same >= 4 && std::fs::File::open(&out).is_ok() { return Ok(()); }
+        last = len;
+    }
+    Err(AppError::Other("LuckPerms didn't finish exporting roles within 2 minutes, so no backup was made.".into()))
 }
 
 fn gb(b: u64) -> String { format!("{:.1} GB", b as f64 / 1e9) }
