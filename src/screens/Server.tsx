@@ -9,12 +9,16 @@ import { ServerIcon } from "../icons/serverIcons";
 import { CustomiseBar, LayoutGrid, useLayoutEditor } from "../components/Customise";
 import { copyOverview, loadOverview, saveOverview, type SectionDef, type Slot } from "../layout";
 import { Address, Explain, Modal, Note, Seg, Spark, Status, Toggle, Tone, Term } from "../components/ui";
-import { BedrockTab, ConnectTab } from "./Connect";
-import { LiveConnect } from "./LiveConnect";
+import { lazy, Suspense } from "react";
+import { poll } from "../poll";
 import { LiveBackups, LiveConfig, LiveFiles, LivePlayers, LostEdits } from "./ServerLive";
-import { LiveMods } from "./ModsLive";
-import { WorldsLive } from "./WorldsLive";
-import { MapLive } from "./MapLive";
+// Heavier tabs load on first use.
+const ConnectTab = lazy(() => import("./Connect").then((m) => ({ default: m.ConnectTab })));
+const BedrockTab = lazy(() => import("./Connect").then((m) => ({ default: m.BedrockTab })));
+const LiveConnect = lazy(() => import("./LiveConnect").then((m) => ({ default: m.LiveConnect })));
+const LiveMods = lazy(() => import("./ModsLive").then((m) => ({ default: m.LiveMods })));
+const WorldsLive = lazy(() => import("./WorldsLive").then((m) => ({ default: m.WorldsLive })));
+const MapLive = lazy(() => import("./MapLive").then((m) => ({ default: m.MapLive })));
 import { DropZone, Stepper } from "../components/widgets";
 import { Console, CrashReportModal } from "../components/Console";
 import { AutoSleep } from "../components/AutoSleep";
@@ -102,7 +106,7 @@ export function ServerScreen({ id, tab }: { id: string; tab: ServerTab }) {
         </> : tabs.map((t, i) => [i === 3 || i === 5 ? <span key={"sep" + i} className="tabsep" aria-hidden /> : null, <button key={t.id} className="tab" aria-current={tab === t.id ? "page" : undefined} onClick={() => go({ name: "server", id: s.id, tab: t.id })}>{t.label}{DEMO && t.id === "mods" && s.id === "survival" && <span className="tag warn" style={{ height: 16 }}>1<span className="sr-only"> update available</span></span>}</button>])}
       </nav>
       <div className="scroll"><div className="page">
-        {!DEMO && !LIVE_TABS.includes(tab) ? <LiveOverview s={s} /> : <>
+        {!DEMO && !LIVE_TABS.includes(tab) ? <LiveOverview s={s} /> : <Suspense fallback={null}>
         {tab === "overview" && (DEMO ? <Overview s={s} /> : <LiveOverview s={s} />)}
         {tab === "connect" && (DEMO ? <ConnectTab s={s} /> : <LiveConnect s={s} />)}
         {tab === "bedrock" && DEMO && <BedrockTab s={s} />}
@@ -114,7 +118,7 @@ export function ServerScreen({ id, tab }: { id: string; tab: ServerTab }) {
         {tab === "map" && (DEMO ? <Note tone="info" title="Map needs the desktop app">The map is drawn from real world files, so the browser preview has nothing to show.</Note> : s.software === "Velocity" ? <Note tone="info" title="No map on a proxy">Velocity passes players on to other servers and has no world of its own.</Note> : <MapLive s={s} />)}
         {tab === "backups" && (DEMO ? <Backups /> : <LiveBackups s={s} />)}
         {tab === "performance" && DEMO && <Performance s={s} />}
-        </>}
+        </Suspense>}
       </div></div>
     </>
   );
@@ -473,16 +477,16 @@ function LiveOverview({ s }: { s: Server }) {
       if (x.cpuPct != null) { hist.current.cpu = [...hist.current.cpu, x.cpuPct].slice(-30); }
     }).catch(() => {});
     tick();
-    const t = setInterval(tick, running ? 2000 : 15000);
-    return () => { alive = false; clearInterval(t); };
+    const stop = poll(tick, running ? 2000 : 15000);
+    return () => { alive = false; stop(); };
   }, [s.id, running]);
   const [tk, setTk] = useState<TickInfo | null>(null);
   useEffect(() => {
     if (!running) { setTk(null); return; }
     let alive = true;
     const t = () => api2.tick(s.id).then((x) => alive && setTk(x)).catch(() => {});
-    t(); const h = setInterval(t, 5000);
-    return () => { alive = false; clearInterval(h); };
+    t(); const stop = poll(t, 5000);
+    return () => { alive = false; stop(); };
   }, [s.id, running]);
   const tps = tk?.tps ?? null;
   const ramGb = m?.ramMb != null ? m.ramMb / 1024 : null;

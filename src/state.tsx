@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { sampleServers } from "./data/servers";
 import type { Server, ServerStatus } from "./data/types";
 import { api, api2, DEMO, errText, on, uptime, type Leftover, type MemoryInfo, type ServerDto, type Settings } from "./api";
+import { poll } from "./poll";
 
 export type View =
   | { name: "home" }
@@ -133,10 +134,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         uptime: uptime(snap.startedAt), crash: snap.crash, stopOverdue: snap.stopOverdue,
       }));
     }));
-    const memTick = () => api2.memoryBudget().then(setMem).catch(() => {});
+    const memTick = () => api2.memoryBudget().then((n) => setMem((p) => (p && JSON.stringify(p) === JSON.stringify(n) ? p : n))).catch(() => {});
     memTick();
-    const memTimer = setInterval(() => { memTick(); setServersState((all) => all.map((x) => ({ ...x, uptime: uptime(x.startedAt ?? null) }))); }, 5000);
-    return () => { alive = false; clearInterval(memTimer); un.forEach((p) => p.then((f) => f())); };
+    // Uptime text changes about once a minute: keep the same array (no re-render) when nothing changed.
+    const stopMem = poll(() => { memTick(); setServersState((all) => {
+      let changed = false;
+      const next = all.map((x) => { const u = uptime(x.startedAt ?? null); if (u === x.uptime) return x; changed = true; return { ...x, uptime: u }; });
+      return changed ? next : all;
+    }); }, 5000);
+    return () => { alive = false; stopMem(); un.forEach((p) => p.then((f) => f())); };
   }, [refresh, toast]);
 
   const setServers = (f: (s: Server[]) => Server[]) => setServersState(f);

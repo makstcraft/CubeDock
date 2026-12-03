@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Moon } from "lucide-react";
 import { api4, errText, type SleepView } from "../api";
 import { useApp } from "../state";
+import { poll } from "../poll";
 import { Toggle, Note } from "./ui";
 import type { Server } from "../data/types";
 
@@ -17,8 +18,8 @@ export function AutoSleep({ s }: { s: Server }) {
     let alive = true;
     const load = () => api4.sleepGet(s.id).then((x) => alive && setV(x)).catch((e) => setLoadErr(errText(e)));
     load();
-    const t = setInterval(() => { setNow(Date.now() / 1000); load(); }, 5000);
-    return () => { alive = false; clearInterval(t); };
+    const stop = poll(() => { setNow(Date.now() / 1000); load(); }, 5000);
+    return () => { alive = false; stop(); };
   }, [s.id]);
   if (!v && loadErr) return <Note tone="bad" title="Couldn’t load auto-sleep">{loadErr}</Note>;
   if (!v) return <div className="skeleton" style={{ height: 56 }} aria-label="Loading auto-sleep" />;

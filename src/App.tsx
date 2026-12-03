@@ -15,11 +15,14 @@ import { Home } from "./screens/Home";
 import { CommandPalette } from "./components/widgets";
 import { useStartupUpdateCheck } from "./components/AppUpdate";
 import { useEffect } from "react";
-import { Wizard, ImportServer } from "./screens/Wizard";
+import { lazy, Suspense } from "react";
 import { ServerScreen } from "./screens/Server";
-import { Troubleshooter } from "./screens/Troubleshooter";
-import { Settings } from "./screens/Settings";
-import { ImportLive } from "./screens/ImportLive";
+// Screens opened less often load on first use, so the first screen starts faster.
+const Wizard = lazy(() => import("./screens/Wizard").then((m) => ({ default: m.Wizard })));
+const ImportServer = lazy(() => import("./screens/Wizard").then((m) => ({ default: m.ImportServer })));
+const Troubleshooter = lazy(() => import("./screens/Troubleshooter").then((m) => ({ default: m.Troubleshooter })));
+const Settings = lazy(() => import("./screens/Settings").then((m) => ({ default: m.Settings })));
+const ImportLive = lazy(() => import("./screens/ImportLive").then((m) => ({ default: m.ImportLive })));
 
 const toneColor: Record<string, string> = { running: "var(--ok)", crashed: "var(--bad)", update: "var(--warn)", stopped: "var(--idle)", installing: "var(--info)", starting: "var(--info)", stopping: "var(--info)", restarting: "var(--info)" };
 export const serverColors = ["var(--accent)", "color-mix(in srgb, var(--accent) 55%, var(--bg))", "color-mix(in srgb, var(--text) 60%, var(--bg))", "color-mix(in srgb, var(--accent) 30%, var(--bg))", "color-mix(in srgb, var(--text) 35%, var(--bg))", "color-mix(in srgb, var(--text) 20%, var(--bg))"];
@@ -159,12 +162,14 @@ export default function App() {
         <Rail />
         <main className="main" id="main" tabIndex={-1} aria-label="Workspace">
           <div className="view" key={view.name + ("id" in view ? view.id ?? "" : "")}>
+          <Suspense fallback={null}>
           {view.name === "home" && <Home />}
           {view.name === "wizard" && <Wizard />}
           {view.name === "import" && (DEMO ? <ImportServer /> : <ImportLive />)}
           {view.name === "server" && <ServerScreen id={view.id} tab={view.tab} />}
           {view.name === "fix" && (DEMO ? <Troubleshooter initialId={view.id} /> : <Home />)}
           {view.name === "settings" && <Settings />}
+          </Suspense>
           </div>
         </main>
       </div>

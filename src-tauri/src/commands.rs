@@ -313,13 +313,53 @@ pub async fn server_metrics(st: St<'_>, id: String) -> Result<Metrics> {
             None => (None, None, threads),
         }
     };
-    let d2 = dir.clone();
-    let size = tokio::task::spawn_blocking(move || dir_size(&d2)).await.unwrap_or(0);
-    let free = {
-        let disks = sysinfo::Disks::new_with_refreshed_list();
-        disks.list().iter().filter(|x| dir.starts_with(x.mount_point())).max_by_key(|x| x.mount_point().as_os_str().len()).map(|x| x.available_space())
-    };
+    let size = cached_dir_size(&dir).await;
+    let free = cached_free_space(&dir);
     Ok(Metrics { ram_mb: ram, cpu_pct: cpu, cpu_threads: threads, disk_bytes: size, disk_free_bytes: free })
+}
+
+/// Folder sizes change slowly but walking a world folder is costly, and the UI asks for every
+/// server every few seconds. Sizes are reused for this long.
+const SIZE_TTL: std::time::Duration = std::time::Duration::from_secs(60);
+const FREE_TTL: std::time::Duration = std::time::Duration::from_secs(15);
+
+fn size_cache() -> &'static std::sync::Mutex<std::collections::HashMap<std::path::PathBuf, (std::time::Instant, u64)>> {
+    static C: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<std::path::PathBuf, (std::time::Instant, u64)>>> = std::sync::OnceLock::new();
+    C.get_or_init(Default::default)
+}
+
+async fn cached_dir_size(dir: &std::path::Path) -> u64 {
+    if let Some((at, v)) = size_cache().lock().unwrap().get(dir) { if at.elapsed() < SIZE_TTL { return *v; } }
+    let d2 = dir.to_path_buf();
+    let size = tokio::task::spawn_blocking(move || dir_size(&d2)).await.unwrap_or(0);
+    size_cache().lock().unwrap().insert(dir.to_path_buf(), (std::time::Instant::now(), size));
+    size
+}
+
+/// Free space on the disk holding `dir`, from a disk list refreshed at most every FREE_TTL.
+fn cached_free_space(dir: &std::path::Path) -> Option<u64> {
+    type Disks = Vec<(std::path::PathBuf, u64)>;
+    static C: std::sync::OnceLock<std::sync::Mutex<Option<(std::time::Instant, Disks)>>> = std::sync::OnceLock::new();
+    let mut g = C.get_or_init(Default::default).lock().unwrap();
+    if g.as_ref().is_none_or(|(at, _)| at.elapsed() >= FREE_TTL) {
+        let disks = sysinfo::Disks::new_with_refreshed_list();
+        *g = Some((std::time::Instant::now(), disks.list().iter().map(|x| (x.mount_point().to_path_buf(), x.available_space())).collect()));
+    }
+    g.as_ref().unwrap().1.iter().filter(|(m, _)| dir.starts_with(m)).max_by_key(|(m, _)| m.as_os_str().len()).map(|(_, f)| *f)
+}
+
+#[cfg(test)]
+mod metrics_cache_tests {
+    #[tokio::test]
+    async fn dir_size_is_cached() {
+        let d = std::env::temp_dir().join(format!("cd-size-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("a"), [0u8; 100]).unwrap();
+        assert_eq!(super::cached_dir_size(&d).await, 100);
+        std::fs::write(d.join("b"), [0u8; 50]).unwrap();
+        assert_eq!(super::cached_dir_size(&d).await, 100, "second call within the TTL reuses the size");
+        std::fs::remove_dir_all(&d).unwrap();
+    }
 }
 
 /// Move the server folder to the Recycle Bin and forget it. The server must be stopped.

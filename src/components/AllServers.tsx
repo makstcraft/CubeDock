@@ -10,6 +10,7 @@ import { ServerIcon } from "../icons/serverIcons";
 import { CopyBtn, Explain, Note, Status } from "./ui";
 import type { Server } from "../data/types";
 import type { ServerTab } from "../state";
+import { poll } from "../poll";
 
 type Live = { m: Metrics | null; t: TickInfo | null };
 type Result = { id: string; name: string; ok: boolean; text: string };
@@ -56,8 +57,8 @@ export function AllServers({ servers }: { servers: Server[] }) {
       }));
       if (alive) setLive(next);
     };
-    tick(); const h = setInterval(tick, 5000);
-    return () => { alive = false; clearInterval(h); };
+    tick(); const stop = poll(tick, 5000);
+    return () => { alive = false; stop(); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids]);
 

@@ -8,6 +8,7 @@ import { SeedMarks, SeedTiles, SeedTools, useSeedLayer } from "../components/See
 import { apiMap, apiSeed, errText, fmtBytes, type MapDim, type MapPlayers, type MapRegions, type TileStats } from "../api";
 import { ago, cleanPinName, loadPins, marksIn, parseCoords, playerMarks, REGION, savePins, scaleOf, toScreen, toWorld, visibleRegions, zoomAt, ZOOMS, type Pin, type PlayerMark, type View } from "../mapView";
 import { useApp } from "../state";
+import { poll } from "../poll";
 import { Explain, Line, Note, Seg } from "../components/ui";
 import { openMenu, type MenuItem } from "../components/ContextMenu";
 import type { Server } from "../data/types";
@@ -71,8 +72,8 @@ export function MapLive({ s }: { s: Server }) {
       .catch((e) => { if (!stop) setPeopleErr(errText(e)); });
     get();
     if (!running) return () => { stop = true; };
-    const t = setInterval(get, 4000);
-    return () => { stop = true; clearInterval(t); };
+    const stopPoll = poll(get, 4000);
+    return () => { stop = true; stopPoll(); };
   }, [s.id, running]);
   const marks = useMemo(() => (people ? playerMarks(people.online, people.offline, now) : []), [people, now]);
   const here = useMemo(() => marksIn(marks, dim), [marks, dim]);
