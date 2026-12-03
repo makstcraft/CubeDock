@@ -3,7 +3,8 @@
 // and stop; if any can't, the update is cancelled and CubeDock keeps running as it is.
 import { useEffect, useSyncExternalStore } from "react";
 import { check, type Update } from "@tauri-apps/plugin-updater";
-import { appUpdateApi, errText, isTauri, type StopReport } from "../api";
+import { api, appUpdateApi, errText, isTauri, type StopReport } from "../api";
+import { Markdown } from "./Markdown";
 import { useApp } from "../state";
 
 type Phase =
@@ -91,7 +92,7 @@ const time = (d: Date) => d.toLocaleTimeString([], { hour: "2-digit", minute: "2
 /** The "CubeDock updates" row in Settings. */
 export function AppUpdatePanel({ version, dev }: { version: string; dev: boolean }) {
   const p = useUpdatePhase();
-  const { confirm } = useApp();
+  const { confirm, toast } = useApp();
   const busy = p.k === "checking" || p.k === "downloading" || p.k === "stopping" || p.k === "installing";
   const upd = "update" in p ? p.update : undefined;
   const ask = (u: Update) => confirm({
@@ -123,7 +124,7 @@ export function AppUpdatePanel({ version, dev }: { version: string; dev: boolean
         </div>
       </div>
       {pct !== null && <div className="progress" role="progressbar" aria-label="Update download" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><span style={{ ["--p" as string]: pct / 100 }} /></div>}
-      {upd?.body && (p.k === "available" || p.k === "error") && <details><summary className="small">What's new in {upd.version}</summary><p className="small" style={{ whiteSpace: "pre-wrap" }}>{upd.body}</p></details>}
+      {upd?.body && (p.k === "available" || p.k === "error") && <details><summary className="small">What's new in {upd.version}</summary><Markdown text={upd.body} openLink={(u) => { api.openProjectLink(u).catch((e) => toast(errText(e), "bad")); }} /></details>}
       <p className="small faint">Checks GitHub when CubeDock starts and when you click Check. Never installs without your click.</p>
     </div>
   );

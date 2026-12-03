@@ -76,3 +76,9 @@ All requests send a `ServerInstance/<version>` User-Agent; JSON answers are cach
 | playwright-core | screenshot scripts and driving the dev app for manual checks (`scripts/cdp.mjs`) |
 
 Rust crates are listed in `src-tauri/Cargo.toml`. The companion stats plugin (`companion-plugin/`) is built with `node scripts/build-companion.mjs` (JDK 17+).
+
+## Release notes
+
+`scripts/release.ps1` copies `RELEASE-NOTES.md` into `latest.json` (`notes`). CubeDock 0.2.2 and later show them in Settings → CubeDock updates as simple Markdown (`src/markdown.ts`): `#` headings, `-`/`*`/`1.` lists, `**bold**`, `*italic*`, `` `code` `` and `[links](https://github.com/makstcraft/CubeDock/...)`. A line like `Changed:` on its own also shows as a heading. Raw HTML is shown as text. Only links under `https://github.com/makstcraft/CubeDock` open (checked again in Rust); other links show their address as text.
+
+Copies older than 0.2.2 show the notes as plain text, exactly as written. So keep notes readable unformatted: use `Label:` lines and `- ` bullets, avoid tables, images and HTML, and use `**bold**` and links sparingly. Keep the file ASCII-only (see the 0.2.0 note in PROGRESS).

@@ -103,6 +103,8 @@ export const api = {
   cloneServer: (id: string, name: string) => invoke<string>("clone_server", { id, name }),
   openFolder: (id: string) => invoke<void>("open_server_folder", { id }),
   openLink: (which: "eula") => invoke<void>("open_link", { which }),
+  /** Opens an https link under github.com/makstcraft/CubeDock in the browser; anything else is refused. */
+  openProjectLink: (url: string) => invoke<void>("open_project_link", { url }),
   runtimes: () => invoke<RuntimeDto[]>("list_runtimes"),
   removeRuntime: (id: string) => invoke<void>("remove_runtime", { id }),
   leftovers: () => invoke<Leftover[]>("find_leftovers"),

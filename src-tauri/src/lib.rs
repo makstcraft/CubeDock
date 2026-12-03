@@ -160,7 +160,7 @@ pub fn run() {
             commands::system_memory, commands::list_servers, commands::list_versions, commands::preview_create,
             commands::create_server, commands::cancel_job, commands::start_server, commands::stop_server,
             commands::restart_server, commands::force_stop_server, commands::send_command, commands::server_log,
-            commands::server_metrics, commands::delete_server, commands::open_server_folder, commands::open_link,
+            commands::server_metrics, commands::delete_server, commands::open_server_folder, commands::open_link, commands::open_project_link,
             commands::list_runtimes, commands::remove_runtime, commands::find_leftovers, commands::end_leftover,
             commands::active_servers, commands::unregister_server, commands::rename_server, commands::console_sessions, commands::console_session, commands::crash_report, commands::quit_app, appupdate::app_stop_for_update, appupdate::app_update_aborted,commands::window_action,
             commands2::backups_list, commands2::backups_settings, commands2::backup_now, commands2::backup_restore, commands2::backup_delete, commands2::backup_roles_export_only,commands2::backups_cleanup,

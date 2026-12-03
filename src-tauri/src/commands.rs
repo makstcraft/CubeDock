@@ -392,6 +392,40 @@ pub fn open_link(app: AppHandle, which: String) -> Result<()> {
     app.opener().open_url(url, None::<&str>).map_err(|e| AppError::Other(e.to_string()))
 }
 
+/// True for `https://github.com/makstcraft/CubeDock` and pages under it, nothing else.
+/// Release notes and the About screen may link there; any other address is refused.
+pub fn is_project_link(url: &str) -> bool {
+    const BASE: &str = "https://github.com/makstcraft/CubeDock";
+    let Some(rest) = url.strip_prefix(BASE) else { return false };
+    (rest.is_empty() || rest.starts_with('/') || rest.starts_with('#') || rest.starts_with('?'))
+        && url.len() <= 300
+        && url.chars().all(|c| c.is_ascii_graphic())
+        && !url.contains('\\')
+}
+
+#[tauri::command]
+pub fn open_project_link(app: AppHandle, url: String) -> Result<()> {
+    if !is_project_link(&url) { return Err(AppError::Invalid("Only links to CubeDock's GitHub page can be opened.".into())); }
+    app.opener().open_url(url, None::<&str>).map_err(|e| AppError::Other(e.to_string()))
+}
+
+#[cfg(test)]
+mod project_link_tests {
+    use super::is_project_link;
+    #[test]
+    fn only_cubedock_github_links() {
+        assert!(is_project_link("https://github.com/makstcraft/CubeDock"));
+        assert!(is_project_link("https://github.com/makstcraft/CubeDock/releases/tag/v0.2.2"));
+        assert!(is_project_link("https://github.com/makstcraft/CubeDock/blob/main/PRIVACY.md"));
+        assert!(!is_project_link("https://github.com/makstcraft/CubeDockEvil"));
+        assert!(!is_project_link("https://github.com/makstcraft/CubeDock.evil.example/x"));
+        assert!(!is_project_link("http://github.com/makstcraft/CubeDock"));
+        assert!(!is_project_link("https://github.com/makstcraft/CubeDock/ x"));
+        assert!(!is_project_link("https://github.com/makstcraft/CubeDock/..\\..\\x"));
+        assert!(!is_project_link("file:///C:/Windows"));
+    }
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RuntimeDto { id: String, vendor: String, major: u32, release: String, used_by: Vec<String> }
