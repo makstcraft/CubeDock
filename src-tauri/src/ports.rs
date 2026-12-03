@@ -1,13 +1,22 @@
 //! Port allocation. Java servers use TCP from 25565 upward. A port is "free" only if no
 //! server of ours has it and nothing else on this PC is listening on it.
-use std::net::{Ipv4Addr, SocketAddrV4, TcpListener};
+use std::net::{Ipv4Addr, SocketAddrV4};
 
 pub const JAVA_START: u16 = 25565;
 
 /// True if we can bind the TCP port on all interfaces right now.
+///
+/// The socket is only bound, never put into listening state: a listening socket on all
+/// interfaces makes Windows Firewall ask whether CubeDock may accept connections, which it
+/// never needs to. A bind alone still fails when another program has the port.
 pub fn tcp_free(port: u16) -> bool {
-    TcpListener::bind(SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, port)).is_ok()
-        && TcpListener::bind(SocketAddrV4::new(Ipv4Addr::LOCALHOST, port)).is_ok()
+    bind_only(Ipv4Addr::UNSPECIFIED, port) && bind_only(Ipv4Addr::LOCALHOST, port)
+}
+
+fn bind_only(ip: Ipv4Addr, port: u16) -> bool {
+    use socket2::{Domain, Protocol, Socket, Type};
+    let Ok(s) = Socket::new(Domain::IPV4, Type::STREAM, Some(Protocol::TCP)) else { return false };
+    s.bind(&SocketAddrV4::new(ip, port).into()).is_ok()
 }
 
 /// First port ≥ `start` not in `taken` and passing `is_free`.
@@ -33,9 +42,26 @@ mod tests {
 
     #[test]
     fn detects_real_listener() {
-        let l = TcpListener::bind("0.0.0.0:0").unwrap();
+        // Loopback only, so the test program never triggers a firewall prompt.
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let p = l.local_addr().unwrap().port();
         assert!(!tcp_free(p));
         assert_ne!(next_free(p, &[], tcp_free), Some(p));
+    }
+
+    #[test]
+    fn detects_socket_bound_on_all_interfaces() {
+        // Bound but not listening: same port conflict as a server on 0.0.0.0, no firewall prompt.
+        use socket2::{Domain, Protocol, Socket, Type};
+        let s = Socket::new(Domain::IPV4, Type::STREAM, Some(Protocol::TCP)).unwrap();
+        s.bind(&SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, 0).into()).unwrap();
+        let p = s.local_addr().unwrap().as_socket_ipv4().unwrap().port();
+        assert!(!tcp_free(p));
+    }
+
+    #[test]
+    fn free_port_is_free() {
+        let p = { let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap(); l.local_addr().unwrap().port() };
+        assert!(tcp_free(p));
     }
 }

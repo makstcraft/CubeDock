@@ -40,7 +40,9 @@ npm run check:rust
 - Servers, worlds and backups: `%USERPROFILE%\ServerInstance` (or the folder chosen in Settings)
 - The app installs to `%LOCALAPPDATA%\CubeDock` for the current user, without admin rights.
 
-Internal names (`app.serverinstance.desktop`, `ServerInstance` folders, the `ServerInstanceStats` companion plugin) come from the app's earlier name and stay so existing data keeps working.
+Internal names (`app.serverinstance.desktop`, `ServerInstance` folders, the `ServerInstanceStats` companion plugin) come from the app's earlier name and stay so existing data keeps working. The Rust crate is `cubedock` (library `cubedock_lib`), so dev and test programs are named `cubedock.exe` and `cubedock_lib-<hash>.exe`; the release program is `CubeDock.exe`.
+
+Windows Firewall names a program by its file description and remembers it per path. CubeDock itself does not listen on the network, so a firewall prompt normally comes from the Minecraft server's Java, shown as "OpenJDK Platform binary" (Eclipse Temurin's own description, which CubeDock can't change) with a path under `%LOCALAPPDATA%\ServerInstance\runtimes`.
 
 ## What it downloads, and from where
 

@@ -107,7 +107,7 @@ pub fn run() {
         .plugin(
             tauri_plugin_log::Builder::default()
                 .level(log::LevelFilter::Info)
-                .target(tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Folder { path: paths.logs(), file_name: Some("server-instance".into()) }))
+                .target(tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Folder { path: paths.logs(), file_name: Some("cubedock".into()) }))
                 .build(),
         )
         .manage(state.clone())

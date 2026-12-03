@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    server_instance_lib::run()
+    cubedock_lib::run()
 }

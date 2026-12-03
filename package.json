@@ -1,5 +1,5 @@
 {
-  "name": "server-instance",
+  "name": "cubedock",
   "version": "0.2.1",
   "description": "Create, run, share and fix Minecraft servers on this PC",
   "scripts": {
