@@ -156,7 +156,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            commands::app_info, commands::get_settings, commands::set_settings, commands::get_draft, commands::set_draft,
+            commands::app_info, commands::settings_recovery_note, commands::get_settings, commands::set_settings, commands::get_draft, commands::set_draft,
             commands::system_memory, commands::list_servers, commands::list_versions, commands::preview_create,
             commands::create_server, commands::cancel_job, commands::start_server, commands::stop_server,
             commands::restart_server, commands::force_stop_server, commands::send_command, commands::server_log,

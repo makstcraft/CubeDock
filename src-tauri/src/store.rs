@@ -204,6 +204,87 @@ pub fn load_app(paths: &AppPaths) -> Result<AppData> {
 }
 pub fn save_app(paths: &AppPaths, d: &AppData) -> Result<()> { atomic_write_json(&paths.app_json(), d) }
 
+/// What happened when app.json couldn't be used.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Recovered {
+    /// Where the damaged file was kept, if it could be moved or copied.
+    pub backup: Option<PathBuf>,
+    /// Servers found again in their folders.
+    pub servers_found: usize,
+}
+impl Recovered {
+    pub fn note(&self) -> String {
+        let kept = match &self.backup {
+            Some(p) => format!("The old file was kept as {}.", p.display()),
+            None => "The old file couldn't be copied.".into(),
+        };
+        let found = match self.servers_found {
+            0 => String::new(),
+            1 => " 1 server was found again.".into(),
+            n => format!(" {n} servers were found again."),
+        };
+        format!("CubeDock's settings couldn't be read, so they were reset.{found} {kept}")
+    }
+}
+
+/// Loads app.json. If it's damaged, empty or unreadable, it is moved aside as `app.json.bad`
+/// (never deleted), the app starts with default settings, and servers are found again from the
+/// last good copy (`app.json.bak`) and the servers folders. Server folders and worlds are never
+/// touched: only their instance.json is read.
+pub fn load_app_or_recover(paths: &AppPaths) -> (AppData, Option<Recovered>) {
+    let err = match load_app(paths) {
+        Ok(d) => return (d, None),
+        Err(e) => e,
+    };
+    log::warn!("app.json can't be used, starting with defaults: {err}");
+    let path = paths.app_json();
+    let backup = set_aside(&path);
+    let d = AppData { servers: find_servers(paths), ..AppData::default() };
+    if let Err(e) = save_app(paths, &d) { log::warn!("couldn't write new app.json: {e}"); }
+    let r = Recovered { backup, servers_found: d.servers.len() };
+    (d, Some(r))
+}
+
+/// Moves `path` to `<name>.bad` (or `<name>.<time>.bad` if that exists); copies if it can't move.
+fn set_aside(path: &Path) -> Option<PathBuf> {
+    let name = path.file_name()?.to_string_lossy().to_string();
+    let mut target = path.with_file_name(format!("{name}.bad"));
+    if target.exists() {
+        let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+        target = path.with_file_name(format!("{name}.{t}.bad"));
+    }
+    if fs::rename(path, &target).is_ok() || fs::copy(path, &target).is_ok() { Some(target) } else { None }
+}
+
+/// Servers from the last good app.json copy and from the servers folders (default and the one the
+/// last good copy named). Only folders with a readable instance.json count.
+fn find_servers(paths: &AppPaths) -> Vec<ServerRef> {
+    let mut dirs: Vec<PathBuf> = vec![];
+    let mut roots = vec![paths.default_servers_dir.clone()];
+    if let Some(v) = fs::read(paths.app_json().with_extension("json.bak")).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()) {
+        for s in v.get("servers").and_then(|s| s.as_array()).into_iter().flatten() {
+            if let Some(d) = s.get("dir").and_then(|d| d.as_str()) { dirs.push(PathBuf::from(d)); }
+        }
+        if let Some(r) = v.pointer("/settings/serversDir").and_then(|r| r.as_str()) { roots.push(PathBuf::from(r)); }
+    }
+    for r in &roots {
+        if let Ok(rd) = fs::read_dir(r) {
+            let mut sub: Vec<PathBuf> = rd.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
+            sub.sort();
+            dirs.extend(sub);
+        }
+    }
+    let mut out: Vec<ServerRef> = vec![];
+    for dir in dirs {
+        if !instance_path(&dir).is_file() { continue; }
+        let Ok(i) = load_instance(&dir) else { continue };
+        let dir_s = dunce_canon(&dir).unwrap_or(dir).to_string_lossy().to_string();
+        if out.iter().any(|s| s.id == i.id || s.dir == dir_s) { continue; }
+        out.push(ServerRef { id: i.id, dir: dir_s });
+    }
+    out
+}
+
 pub fn load_instance(dir: &Path) -> Result<Instance> {
     load_versioned(&instance_path(dir), migrate_instance)?
         .ok_or_else(|| AppError::NotFound(format!("No instance.json in {}", dir.display())))
@@ -264,5 +345,116 @@ mod tests {
         let b = new_server_dir(d.path(), "w").unwrap();
         assert_ne!(a, b);
         assert!(b.ends_with("w-2"));
+    }
+
+    fn inst(id: &str) -> Instance {
+        Instance { schema: 1, id: id.into(), name: id.into(), icon_id: "oak".into(), custom_icon: false, software: "Vanilla".into(), mc_version: "26.3".into(), build: None, java_major: 25, runtime_id: None, ram_mb: 2048, max_players: 5, java_port: 25565, eula_accepted_at: None, created_at: "".into(), join_method: "lan".into(), template: "blank".into(), motd: "m".into(), jvm_flags: vec![], installing: false, backup: Default::default(), sleep: Default::default(), notify: Default::default(), user_started: false, launch: None, build_label: None, custom_jar_sha256: None }
+    }
+
+    /// A server folder with an instance.json and a world file that must survive.
+    fn server(root: &Path, id: &str) -> PathBuf {
+        let dir = root.join(id);
+        fs::create_dir_all(dir.join("world")).unwrap();
+        fs::write(dir.join("world").join("level.dat"), b"world").unwrap();
+        save_instance(&dir, &inst(id)).unwrap();
+        dir
+    }
+
+    fn setup() -> (tempfile::TempDir, AppPaths) {
+        let d = tempfile::tempdir().unwrap();
+        let paths = AppPaths { app_dir: d.path().join("app"), default_servers_dir: d.path().join("servers") };
+        fs::create_dir_all(&paths.app_dir).unwrap();
+        (d, paths)
+    }
+
+    fn check_reset(paths: &AppPaths, r: &Recovered, bad: &[u8]) {
+        let b = r.backup.as_ref().expect("backup kept");
+        assert_eq!(b, &paths.app_json().with_file_name("app.json.bad"));
+        assert_eq!(fs::read(b).unwrap(), bad);
+        // A fresh, valid app.json was written.
+        assert_eq!(load_app(paths).unwrap().settings, Settings::default());
+        assert!(r.note().contains("reset") && r.note().contains("app.json.bad"));
+    }
+
+    #[test]
+    fn corrupt_app_json_is_kept_and_reset() {
+        let (_d, paths) = setup();
+        let bad = br#"{"schema":1,"settings":{"theme":"#;
+        fs::write(paths.app_json(), bad).unwrap();
+        let (data, r) = load_app_or_recover(&paths);
+        assert_eq!(data.settings, Settings::default());
+        check_reset(&paths, &r.unwrap(), bad);
+    }
+
+    #[test]
+    fn empty_app_json_is_kept_and_reset() {
+        let (_d, paths) = setup();
+        fs::write(paths.app_json(), b"").unwrap();
+        let (_, r) = load_app_or_recover(&paths);
+        check_reset(&paths, &r.unwrap(), b"");
+    }
+
+    #[test]
+    fn wrong_shape_app_json_is_kept_and_reset() {
+        let (_d, paths) = setup();
+        fs::write(paths.app_json(), b"[1,2,3]").unwrap();
+        let (_, r) = load_app_or_recover(&paths);
+        check_reset(&paths, &r.unwrap(), b"[1,2,3]");
+    }
+
+    #[test]
+    fn unreadable_app_json_is_moved_aside() {
+        // A folder where the file should be can't be read as a file (like a locked or broken file).
+        let (_d, paths) = setup();
+        fs::create_dir_all(paths.app_json().join("x")).unwrap();
+        let (data, r) = load_app_or_recover(&paths);
+        assert_eq!(data, AppData::default());
+        let r = r.unwrap();
+        assert!(r.backup.as_ref().unwrap().join("x").is_dir());
+        assert!(paths.app_json().is_file());
+    }
+
+    #[test]
+    fn good_or_missing_app_json_is_not_touched() {
+        let (_d, paths) = setup();
+        assert_eq!(load_app_or_recover(&paths), (AppData::default(), None));
+        let a = AppData { settings: Settings { theme: "light".into(), ..Settings::default() }, ..AppData::default() };
+        save_app(&paths, &a).unwrap();
+        assert_eq!(load_app_or_recover(&paths), (a, None));
+        assert!(!paths.app_json().with_file_name("app.json.bad").exists());
+    }
+
+    #[test]
+    fn second_reset_keeps_first_backup() {
+        let (_d, paths) = setup();
+        fs::write(paths.app_json(), b"first").unwrap();
+        let _ = load_app_or_recover(&paths);
+        fs::write(paths.app_json(), b"second").unwrap();
+        let (_, r) = load_app_or_recover(&paths);
+        let b2 = r.unwrap().backup.unwrap();
+        assert_eq!(fs::read(paths.app_json().with_file_name("app.json.bad")).unwrap(), b"first");
+        assert_eq!(fs::read(&b2).unwrap(), b"second");
+    }
+
+    #[test]
+    fn servers_are_found_again_and_worlds_kept() {
+        let (d, paths) = setup();
+        // One in the default folder, one elsewhere that only the last good copy (.bak) knows.
+        let a = server(&paths.default_servers_dir, "a");
+        let other = d.path().join("elsewhere");
+        let b = server(&other, "b");
+        fs::create_dir_all(paths.default_servers_dir.join("not-a-server")).unwrap();
+        let bak = serde_json::json!({ "schema": 1, "servers": [{ "id": "b", "dir": b.to_string_lossy() }], "settings": { "serversDir": null } });
+        fs::write(paths.app_json().with_extension("json.bak"), bak.to_string()).unwrap();
+        fs::write(paths.app_json(), b"\0\0garbage").unwrap();
+        let (data, r) = load_app_or_recover(&paths);
+        let mut ids: Vec<_> = data.servers.iter().map(|s| s.id.as_str()).collect();
+        ids.sort();
+        assert_eq!(ids, ["a", "b"]);
+        assert_eq!(r.unwrap().servers_found, 2);
+        // Saved, so the next start keeps them; worlds untouched.
+        assert_eq!(load_app(&paths).unwrap().servers.len(), 2);
+        assert_eq!(fs::read(a.join("world").join("level.dat")).unwrap(), b"world");
+        assert_eq!(fs::read(b.join("world").join("level.dat")).unwrap(), b"world");
     }
 }

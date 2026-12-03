@@ -76,6 +76,8 @@ export interface Leftover { serverId: string; pid: number }
 
 export const api = {
   appInfo: () => invoke<AppInfo>("app_info"),
+  /** One-time note when damaged settings were reset at start (null afterwards). */
+  settingsRecoveryNote: () => invoke<string | null>("settings_recovery_note"),
   getSettings: () => invoke<Settings>("get_settings"),
   setSettings: (settings: Settings) => invoke<Settings>("set_settings", { settings }),
   getDraft: () => invoke<Draft | null>("get_draft"),

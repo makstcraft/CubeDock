@@ -193,6 +193,8 @@ function AppUpdateWatch() {
   const { toast } = useApp();
   const [dev, setDev] = useState<boolean | undefined>(undefined);
   useEffect(() => { if (!DEMO) api.appInfo().then((i) => setDev(i.dev)).catch(() => {}); }, []);
+  // Damaged settings were reset at start: say so once, and where the old file is.
+  useEffect(() => { if (!DEMO) api.settingsRecoveryNote().then((n) => { if (n) toast(n, "bad"); }).catch(() => {}); }, [toast]);
   useStartupUpdateCheck(dev);
   useEffect(() => {
     if (DEMO) return;

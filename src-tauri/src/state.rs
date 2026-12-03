@@ -23,6 +23,8 @@ pub struct AppState {
     pub idle: Mutex<HashMap<String, i64>>,
     pub sleep_view: Mutex<HashMap<String, crate::sleep::SleepState>>,
     pub pregen: Mutex<HashMap<String, crate::commands4::PregenRun>>,
+    /// Set when app.json was damaged and reset at start; shown once in the app.
+    pub recovery: Mutex<Option<String>>,
 }
 
 /// Marks a server busy until dropped (so auto-sleep waits).
@@ -64,7 +66,7 @@ pub struct ServerDto {
 impl AppState {
     pub fn new(paths: AppPaths, procs: Arc<Manager>) -> Result<Self> {
         std::fs::create_dir_all(&paths.app_dir)?;
-        let data = store::load_app(&paths)?;
+        let (data, recovered) = store::load_app_or_recover(&paths);
         let http = Http::new(paths.cache())?;
         Ok(Self {
             paths,
@@ -78,6 +80,7 @@ impl AppState {
             idle: Mutex::new(HashMap::new()),
             sleep_view: Mutex::new(HashMap::new()),
             pregen: Mutex::new(HashMap::new()),
+            recovery: Mutex::new(recovered.map(|r| r.note())),
         })
     }
 

@@ -35,6 +35,10 @@ pub fn app_info(app: AppHandle, st: St) -> AppInfo {
     }
 }
 
+/// The one-time note when app.json was damaged and reset at start; None afterwards.
+#[tauri::command]
+pub fn settings_recovery_note(st: St) -> Option<String> { st.recovery.lock().unwrap().take() }
+
 #[tauri::command]
 pub fn get_settings(st: St) -> Settings { st.data.lock().unwrap().settings.clone() }
 
