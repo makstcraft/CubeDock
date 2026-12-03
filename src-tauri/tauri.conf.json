@@ -41,7 +41,9 @@
     "category": "Utility",
     "licenseFile": "../LICENSE",
     "resources": {
-      "../THIRD-PARTY-NOTICES.md": "THIRD-PARTY-NOTICES.md"
+      "../THIRD-PARTY-NOTICES.md": "THIRD-PARTY-NOTICES.md",
+      "../PRIVACY.md": "PRIVACY.md",
+      "../DISCLAIMER.md": "DISCLAIMER.md"
     },
     "icon": [
       "icons/32x32.png",

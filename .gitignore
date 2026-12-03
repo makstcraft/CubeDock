@@ -13,6 +13,7 @@ PROGRESS.md
 FEATURES.md
 UI-REVIEW.md
 BUTTON-AUDIT.md
+docs/internal/
 
 # Local tooling, secrets and keys
 .claude/

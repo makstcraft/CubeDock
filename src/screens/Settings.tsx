@@ -7,6 +7,7 @@ import { useApp } from "../state";
 import { pc } from "../data/servers";
 import { Seg, Toggle } from "../components/ui";
 import { AppUpdatePanel } from "../components/AppUpdate";
+import { AboutPanel } from "../components/AboutPanel";
 
 export function Settings() {
   const { theme, setTheme, gameReserve, setGameReserve, toast, motion: motionSaved, setMotion: saveMotion, settings, saveSettings, confirm } = useApp();
@@ -64,6 +65,7 @@ export function Settings() {
                   <td style={{ textAlign: "right" }}>{r.usedBy.length > 0 && <span className="small muted" style={{ marginRight: 8 }}>In use, can’t remove</span>}<button className="btn ghost sm" disabled={r.usedBy.length > 0} aria-label={`Remove Java ${r.major}${r.usedBy.length ? " (in use by a server)" : ""}`} onClick={() => confirm({ title: `Remove Java ${r.major}?`, action: "Remove", danger: true, body: <p>It’s deleted from this app’s folder. It will be downloaded again if a new server needs it.</p>, onConfirm: () => api.removeRuntime(r.id).then(loadRts).catch((e) => toast(errText(e), "bad")) })}>Remove</button></td></tr>)}</tbody></table>}
             </div>}
       </section>
+      <AboutPanel version={DEMO ? undefined : info?.version} dev={info?.dev} />
       <p className="small faint">{DEMO ? "CubeDock · mockup build · sample data only. Nothing here downloads or runs real servers." : `CubeDock ${info?.version ?? ""}${info?.dev ? " · development build (test data folder)" : ""}`}</p>
     </div></div>
   );
